@@ -266,3 +266,48 @@ Dates use Asia/Tokyo.
 - Camera collision recovery now clears when Cinemachine actually changes its live camera. This prevents the new shot from easing back toward the previous view when the camera cut and zone change land on different frames. Near-plane collision protection still runs on the incoming view.
 - Updated `Assets/Scenes/Prototyping/MainGame.unity` and `Assets/_Scripts/Systems/CameraObstacleAvoidance.cs`. Mirrored the patched camera settings in the open scene to preserve other unsaved edits.
 - Unity compiled successfully. In scripted MainGame Play-mode traversals at 5 units per second, the original shot lagged its path by up to 5.74 units at sampled points and the rendered camera was 1.89 units from the active shot on reverse entry. After the fix, the rendered position matched the live shot to the precision of the probe across forward, reverse, and repeat passes without using FPS aim. Camera zone, obstacle, cinematic, and all 42 shooting validation checks passed. Physical keyboard traversal and standalone builds were not tested.
+
+## 2026-11-17 — Import and playtest Blood Pool Location
+
+- Converted the local Sketchfab GLB to FBX and imported it into Assets/SketchFabs/BloodPoolLocation with 116 Built-in Standard materials and the 110 embedded textures. Imported textures use mipmaps, compression, and a 1024px limit. The original download was not changed.
+- Created Assets/SketchFabs/BloodPoolLocation/BloodPoolEnvironment.prefab with an entrance marker at its origin and 117 prototype static mesh colliders, and Assets/Scenes/Prototyping/BloodPoolTest.unity with the existing player prefab, a follow camera, test lighting, and a short indoor route. MainGame and its build settings were not modified.
+- In Unity 6000.0.60f1 Play mode the frame counter advanced; scripted CharacterController movement covered 5.1 meters while grounded and stopped at an imported wall. The camera kept the player in frame, all 128 material slots were assigned supported Standard materials, and Game view showed the imported textures. No gameplay errors appeared in the captured console output. Full map traversal, navigation, standalone performance, physical input, and the transition from MainGame were not verified. Unity was left in Edit mode on BloodPoolTest.
+
+
+## 2026-11-17 — Make Blood Pool hinged doors usable
+
+- Added OpenableDoor with a per-door Player Can Open option, optional closing, and an adjustable hinge and swing. The existing interaction prompt offers E to open/close within reach, checks for intervening walls, and gives pickups priority. A swing pauses if the moving door overlaps a character controller or movable rigidbody.
+- Configured the five hinged leaves in Assets/SketchFabs/BloodPoolLocation/BloodPoolEnvironment.prefab with box colliders and corrected the misaligned leaf on door1_SM2. Roll-up/elevator doors and MainGame's empty Door placeholder were left alone.
+- Updated Assets/_Scripts/Systems/OpenableDoor.cs, PlayerItemInteraction.cs, and DialogueSystem.cs. Unity loaded the five prefab overrides in BloodPoolTest. Scripted Play-mode checks passed for all five: out-of-range and disabled attempts were rejected; closed leaf collision blocked the doorway; the doors opened, the player capsule crossed each doorway, and closing restored collision. The E prompt appeared in Game UI. Unity's simulated key did not reach legacy input, so physical E remains unverified. Unity returned to Edit mode.
+
+
+## 2026-11-17 — Make the Blood Pool cage elevator work
+
+- Added Assets/_Scripts/Systems/BloodPoolElevator.cs and wired it to the existing E interaction in PlayerItemInteraction.cs. The car starts upstairs. E at a landing opens or calls it, and E inside sends it to the other floor. The car carries the player and opens the docked gates on arrival.
+- Updated Assets/SketchFabs/BloodPoolLocation/BloodPoolEnvironment.prefab to slide the original landing panels, move the original car, guard both openings during travel, and bridge the short upper threshold gap only while docked. Added Assets/Scenes/Prototyping/BloodPoolElevatorTest.unity with the player starting by the upper gate. MainGame and build settings were unchanged.
+- Scripted Unity Play-mode checks passed for going down and up, crossing both thresholds, staying with the car, calling it empty, blocking the shaft during travel, and displaying the Japanese open/ride/call prompts. Visually verified the upper landing prompt and closed cage in Game view. Physical keyboard use and standalone build were not tested. Unity was left in Edit mode on BloodPoolElevatorTest.
+
+
+## 2026-11-17 — Extract the Blood Pool front entrance
+
+- Made Assets/SketchFabs/BloodPoolLocation/Entrance/BloodPoolFrontEntrance.prefab with the white door from the reference, its frame/arch and connected wall section. Cut the source wall surfaces into BloodPoolFrontWalls.asset and reused their original materials. Excluded the stairs, catwalk, pipes, and foreground. The prefab pivot is at the middle of the threshold and the Exterior Placement Marker identifies the outside.
+- Kept the OpenableDoor interaction on the leaf with an inward swing and added fitted collision for the surrounding walls. Visually reviewed an isolated Unity render and verified configured materials, closed-door/wall collision, and a 0.6 m clear center strip when open with collider ray checks. MainGame, the full Blood Pool prefab, and existing scenes were not edited. A scene transition and placement in MainGame were not part of the extraction.
+
+
+## 2026-11-17 — Split the black shell for a Blood Pool cutaway
+
+- Added Assets/SketchFabs/BloodPoolLocation/Cutaway/BloodPoolEnvironment_Cutaway.prefab, a variant that splits the black exterior shell horizontally at mid-height. The lower half stays visible and the upper half starts hidden so the interior is exposed from above. Enable Black Shell - Upper Half (toggle roof) to restore its appearance.
+- Added BlackShellLower.asset and BlackShellUpper.asset in the Cutaway folder. Verified the matching seam, original shell collider, and inherited elevator wiring in Unity. Compared before and after in a rendered Editor preview. The base prefab and scenes were unchanged; the cutaway is visual and does not alter collision.
+
+
+## 2026-11-17 — Keep the front wall in a vertical Blood Pool cutaway
+
+- Added Assets/SketchFabs/BloodPoolLocation/Cutaway/BloodPoolEnvironment_FrontWallCutaway.prefab and FrontWallCutMeshes.asset. This variant removes the black shell and the geometry behind the cut, keeping the rusty front wall, entrance, and approach in the annotated reference. The original environment, previous horizontal cutaway, and scenes were left unchanged.
+- Visually verified two Unity views. Reloaded the saved variant and verified 30 trimmed meshes and 24 matching mesh colliders; geometry wholly behind the cut is inactive. The original shell remained enabled on the base prefab. The cut edge is open; runtime navigation and traversal were not tested.
+
+
+## 2026-11-17 — Add the front-wall preview to the interactive Blood Pool prefab
+
+- Added Front Wall Preview (Editor Only) to Assets/SketchFabs/BloodPoolLocation/BloodPoolEnvironment.prefab. Its Inspector button switches the Scene view between the same front-wall cut and the full layout. It references the existing cut meshes and leaves all objects, collision, doors, and elevator components active for the game.
+- Added Assets/_Scripts/Systems/BloodPoolFrontWallPreview.cs and Editor/BloodPoolFrontWallPreviewEditor.cs. Unity renders the cut only in the Scene view and clears it on entering Play mode. Captured and visually checked both views in Prefab Mode and verified the preview did not dirty the prefab stage. Starting Play mode while the preview was on restored the shell, all five enabled doors with collision, and an active elevator. A standalone build and repeat door/elevator traversal were not run. MainGame was not edited.
+

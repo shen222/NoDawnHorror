@@ -13,6 +13,7 @@ public sealed class DialogueSystem : MonoBehaviour
     public event System.Action<DialogueSequence> Completed;
     public void SuppressArrival() => arrivalPlayed = true;
     private static DialogueSystem instance;
+    internal static DialogueSystem ActiveSystem => instance;
     private TextMeshProUGUI subtitle, hint;
     private DialogueSequence sequence;
     private HealthManager health;

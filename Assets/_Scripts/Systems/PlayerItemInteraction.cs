@@ -77,7 +77,23 @@ public sealed class PlayerItemInteraction : MonoBehaviour
             return;
         }
         var target = CanInteract && Time.timeScale > 0 && !BlocksPlayer ? FindTarget() : null;
-        prompt.text = target != null ? "E  調べる" : "";
+        OpenableDoor door = null;
+        BloodPoolElevator elevator = null;
+        string elevatorPrompt = "";
+        if (target == null && CanInteract && Time.timeScale > 0 && !ConsumedInput &&
+            (DialogueSystem.ActiveSystem == null || !DialogueSystem.ActiveSystem.IsPlaying))
+        {
+            float nearest = float.PositiveInfinity;
+            foreach (var candidate in OpenableDoor.Active)
+                if (candidate != null && candidate.TryGetDistance(player, out float distance) && distance < nearest)
+                { nearest = distance; door = candidate; }
+            foreach (var candidate in BloodPoolElevator.Active)
+                if (candidate != null && candidate.TryGetUse(player, out float distance, out _, out string label) && distance < nearest)
+                { nearest = distance; elevator = candidate; elevatorPrompt = label; }
+        }
+        prompt.text = target != null ? "E  調べる" : elevator != null ? elevatorPrompt : door != null ? door.Prompt : "";
+        if (Input.GetKeyDown(KeyCode.E) && (elevator != null ? elevator.TryUse(player) : door != null && door.TryUse(player)))
+            inputFrame = Time.frameCount;
         if (target != null && Input.GetKeyDown(KeyCode.E)) TryOpen(target);
     }
 
