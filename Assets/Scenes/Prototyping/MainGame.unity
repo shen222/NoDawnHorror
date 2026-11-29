@@ -34960,12 +34960,12 @@ Camera:
   m_ShutterSpeed: 0.005
   m_Aperture: 16
   m_FocusDistance: 10
-  m_FocalLength: 12.1
+  m_FocalLength: 14.000002
   m_BladeCount: 5
   m_Curvature: {x: 2, y: 11}
   m_BarrelClipping: 0.25
   m_Anamorphism: 0
-  m_SensorSize: {x: 21.946, y: 16.002}
+  m_SensorSize: {x: 29.8, y: 15.8}
   m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
@@ -34974,8 +34974,8 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.3
-  far clip plane: 1000
-  field of view: 66.94852
+  far clip plane: 500
+  field of view: 58.87083
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -35001,8 +35001,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2027321427}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.04172294, y: 0.24244593, z: -0.004703142, w: 0.969256}
-  m_LocalPosition: {x: -1.4033089, y: -12.110001, z: -35.755394}
+  m_LocalRotation: {x: 0.040628854, y: 0.44526324, z: 0.054558437, w: 0.8928121}
+  m_LocalPosition: {x: 66.17, y: -13.509999, z: 14.588005}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -36158,6 +36158,7 @@ GameObject:
   - component: {fileID: 2102667571}
   - component: {fileID: 2102667573}
   - component: {fileID: 2102667572}
+  - component: {fileID: 2102667574}
   m_Layer: 0
   m_Name: Bridges_stairs_2 (1)
   m_TagString: Untagged
@@ -36232,6 +36233,28 @@ MeshFilter:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2102667570}
+  m_Mesh: {fileID: -5553121225573872079, guid: 40cb90ba01e862241990136bb01d1b75, type: 3}
+--- !u!64 &2102667574
+MeshCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2102667570}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 5
+  m_Convex: 0
+  m_CookingOptions: 30
   m_Mesh: {fileID: -5553121225573872079, guid: 40cb90ba01e862241990136bb01d1b75, type: 3}
 --- !u!1 &2106757732
 GameObject:
