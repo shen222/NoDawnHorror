@@ -33383,7 +33383,7 @@ GameObject:
   - component: {fileID: 2003378677}
   - component: {fileID: 2003378676}
   m_Layer: 0
-  m_Name: CC-FInalStage Front Door (1)
+  m_Name: CC-FInalStage MorgueDoor
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -33430,7 +33430,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   Priority:
-    Enabled: 1
+    Enabled: 0
     m_Value: 1
   OutputChannel: 1
   StandbyUpdate: 2
@@ -35582,8 +35582,8 @@ BoxCollider:
   m_ProvidesContacts: 1
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 4.4892073, y: 2.606284, z: 1.8084512}
-  m_Center: {x: 2.831733, y: 0.80314195, z: -2.6385908}
+  m_Size: {x: 4.4892073, y: 2.606284, z: 15.374507}
+  m_Center: {x: 2.831733, y: 0.80314195, z: -9.421638}
 --- !u!1001 &2124309396
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -35699,12 +35699,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   player: {fileID: 468265294}
-  activeCamera: {fileID: 944842248}
+  activeCamera: {fileID: 2003378677}
   mode: 0
   shootingMode: 0
   zonePriority: 10
   exitDelay: 0.25
-  cutOnEnter: 0
+  cutOnEnter: 1
   blendDurationOverride: 0
   pathStart: {fileID: 0}
   pathEnd: {fileID: 0}

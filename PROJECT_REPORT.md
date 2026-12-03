@@ -338,3 +338,19 @@ Dates use Asia/Tokyo.
 ## 2026-12-01 — Occasional Blood Pool flicker
 
 MainGame.unity now uses OccasionalLightFlicker.cs on fluorescent fixtures 02, 08 and 16. Each independently dips to 58% and recovers over 0.65 seconds after a random 5–12 second pause. Verified three components and a successful scene save. An isolated Unity editor check measured intensity 2 to 1.16 and back to 2. The effect was not visually playtested.
+
+## 2026-12-03 — Blood Pool front corridor camera
+
+In Assets/Scenes/Prototyping/MainGame.unity, TriggerZone Front Area uses the exploration follow camera with a 1.5-second entry blend and priority 9. Authored room shots have priority 10. A Play mode test sampled the camera after moving the player along two corridor axes, into Morgue1 and back. Camera heading changed at the turn, Morgue1 selected its fixed shot, and corridor tracking resumed on return. Verification used scripted positions.
+
+## 2026-12-03 — Front corridor corner framing
+
+MainGame now uses CorridorCameraRoad on TriggerZone Front Area. CamSwitcher and ExplorationCameraRig integrate the shot with CameraObstacleAvoidance. The camera chooses a clear corridor axis, prefers its current side and checks the lens separately from the sightline through narrow doors. In a scripted Play mode route through opened door2_SM3 and back, the closest of 140 rendered-camera samples was 2.74 m from the player's framing point, and Morgue1 took over on room entry. The same route measured 0.14 m before the doorway clearance adjustment. Other corners and manual controller feel were not tested.
+
+## 2026-12-03 — Rear camera in the Blood Pool corridors
+
+Updated CorridorCameraRoad.cs to favour rear angles, ease shoulder changes and limit yaw and distance changes. Scripted Play mode testing traversed the opened doorway, turned and retraced the corridor. Across 140 movement samples the closest rendered camera distance was 2.61 m. Settled angles were within 11 degrees of directly behind, and the Morgue1 fixed camera took over. Manual feel and other routes remain unverified.
+
+## 2026-12-03 — Reverted today's front corridor camera work
+
+Restored TriggerZone Front Area's original Moving setup and CinemachineCamera reference in MainGame, priority 10, cut on entry and no blend override. Removed the corridor camera and script and restored the three existing camera scripts. Kept the existing trigger dimensions and independent room-camera edits.
