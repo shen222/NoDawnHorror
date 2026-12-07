@@ -354,3 +354,31 @@ Updated CorridorCameraRoad.cs to favour rear angles, ease shoulder changes and l
 ## 2026-12-03 — Reverted today's front corridor camera work
 
 Restored TriggerZone Front Area's original Moving setup and CinemachineCamera reference in MainGame, priority 10, cut on entry and no blend override. Removed the corridor camera and script and restored the three existing camera scripts. Kept the existing trigger dimensions and independent room-camera edits.
+
+## 2026-12-07 — Collectible player torch
+
+MainGame has a torch on the walkway near the player start. The existing E inspection and Japanese Yes/No prompt show the player's Torch.glb model via TorchModel.fbx and TorchPickup.prefab in Assets/SketchFabs/Torch. Accepting equips the model on the chest, initially off. T toggles its forward-facing warm spotlight. Added TorchPickup.cs and PlayerTorch.cs under Assets/_Scripts/Systems. Play mode verified nearby discovery, decline and retry, acceptance, world pickup removal, initial off state, on/off calls, player attachment and beam alignment. Physical keyboard input and lighting appearance were not manually tested.
+
+## 2026-12-07 — Equipped torch placement
+
+PlayerTorch.cs mounts the equipped torch against the left jacket front on the animated upper spine. Used the jacket mesh to fit its height, depth and tilt. Play mode verified pickup, spine attachment, preserved model scale and forward illumination on toggle. Fit during individual animation clips was not visually reviewed.
+
+## 2026-12-07 — Smaller equipped torch
+
+PlayerTorch.cs reduces the worn torch by 15%. Verified a uniform 0.85 world scale on the upper-spine mount using a temporary player copy in Unity.
+
+## 2026-12-07 — Selected alley CinemachineCamera wall clipping
+
+Updated MainGame.unity and CameraObstacleAvoidance.cs. Fixed Camera Angles/CinemachineCamera uses a 4.8 m orbit looking along the alley and a Cinemachine Deoccluder. The output guard checks the final lens position when this specific camera is live, avoiding a second travel sweep pinning the output behind the wall. Reproduced a blocked view near (160.84, 1.60, 125.04) before the fix. A scripted Play mode traversal in both directions produced 80/80 live samples with clear Default-layer sightlines, minimum framing distance 4.10 m and 6.42 m of camera displacement. Other routes were not tested.
+
+## 2026-12-07 — Side-on alley tracking shot
+
+Framed MainGame's named CinemachineCamera across the interior alley with lateral tracking, a near-level view and a wide 74-degree lens. In a scripted return traversal the selected camera held profile framing, kept the estimated full character height in frame and had a clear wall sightline in 80 of 80 samples. Other stretches were not traversed.
+
+## 2026-12-07 — Reference still framing for the alley
+
+MainGame's selected CinemachineCamera now tracks laterally with the player on the right. Play mode measurements placed the player at 79.5–84.1% of frame width with clear sightlines and estimated full character height inside the frame in all 80 samples on the tested stretch. Saved the level orbit, rotation composer, 66-degree lens and zero lens shift.
+
+## 2026-12-07 — Restored original long alley shot
+
+MainGame uses the original 11.6 m orbit, 17.5-degree elevation, 17.244-degree lens, original physical shift, damping and Hard Look At. CameraObstacleAvoidance clips intervening foreground at render time for the designated shot. On the reported route the full player height measured 46–47% of the screen in 80 scripted samples; the minimum framing distance was 11.23 m. Inspected a rendered frame at the reported wall. Foreground props can disappear along with the wall.

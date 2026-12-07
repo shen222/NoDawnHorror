@@ -7,6 +7,8 @@ using UnityEngine;
 [RequireComponent(typeof(Camera))]
 public sealed class CameraObstacleAvoidance : MonoBehaviour
 {
+    [Tooltip("This camera resolves sightlines itself. Only protect its final lens position.")]
+    public CinemachineCamera selfDeoccludingCamera;
     public Transform player;
     public Vector3 playerPivotOffset = new Vector3(0, 1.3f, 0);
     public LayerMask obstacleLayers = ~0;
@@ -71,7 +73,13 @@ public sealed class CameraObstacleAvoidance : MonoBehaviour
         // scenery. A sweep from the old shot would pin the new shot there forever.
         // Keep checking near-plane overlaps during blends; sweep continuous travel
         // once the new shot owns the view.
-        if (preserveAuthoredPosition) pivot = !fixedShot && hasPreviousPosition && !transitionInProgress ? previousPosition : desired;
+        bool cameraResolved = selfDeoccludingCamera != null && ReferenceEquals(liveCamera, selfDeoccludingCamera);
+        if (cameraResolved)
+        {
+            pivot = desired;
+            recovering = false;
+        }
+        else if (preserveAuthoredPosition) pivot = !fixedShot && hasPreviousPosition && !transitionInProgress ? previousPosition : desired;
         float radius = GetProtectionRadius();
         Vector3 safe = ResolvePosition(pivot, desired, radius);
         if ((safe - desired).sqrMagnitude > 0.000001f)
@@ -171,7 +179,45 @@ public sealed class CameraObstacleAvoidance : MonoBehaviour
         probe.enabled = false;
     }
 
-    private void OnDisable() { recovering = false; hasPreviousPosition = false; }
+    // In the long alley shot the wall can sit between the lens and the actor.
+    // Cut the obstructing foreground for this render without shortening the orbit.
+    private float savedNearPlane;
+    private bool clippedForeground;
+
+    private void OnPreCull()
+    {
+        if (!Application.isPlaying || !player || !selfDeoccludingCamera || !brain ||
+            brain.IsBlending || !ReferenceEquals(brain.ActiveVirtualCamera, selfDeoccludingCamera)) return;
+
+        Vector3 subject = player.position + playerPivotOffset;
+        Vector3 toCamera = transform.position - subject;
+        float distance = toCamera.magnitude;
+        if (distance < 1f) return;
+        int count;
+        while ((count = Physics.RaycastNonAlloc(subject, toCamera / distance, hits, distance,
+            obstacleLayers, QueryTriggerInteraction.Ignore)) == hits.Length)
+            Array.Resize(ref hits, hits.Length * 2);
+
+        float depth = view.nearClipPlane;
+
+        for (int i = 0; i < count; i++)
+            if (!Ignore(hits[i].collider))
+                depth = Mathf.Max(depth, Vector3.Dot(hits[i].point - transform.position, transform.forward) + 0.12f);
+        float limit = Vector3.Dot(subject - transform.position, transform.forward) - 0.45f;
+        depth = Mathf.Min(depth, limit);
+        if (depth <= view.nearClipPlane) return;
+        savedNearPlane = view.nearClipPlane;
+        view.nearClipPlane = depth;
+        clippedForeground = true;
+    }
+
+    private void OnPostRender()
+    {
+        if (clippedForeground) view.nearClipPlane = savedNearPlane;
+        clippedForeground = false;
+    }
+
+    private void OnDisable() { OnPostRender(); recovering = false; hasPreviousPosition = false; }
 
     private void OnDestroy()
     {
