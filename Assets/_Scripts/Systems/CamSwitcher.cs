@@ -4,7 +4,7 @@ using Unity.Cinemachine;
 
 public class CamSwitcher : MonoBehaviour
 {
-    public enum CameraMode { Fixed, Moving, Follow, Cinematic }
+    public enum CameraMode { Fixed, Moving, Follow, Cinematic, PlayerRail }
     public enum ProgressMode { AlongPath, ApproachMarker }
     public enum ShootingModeOverride
     {
@@ -78,6 +78,14 @@ public class CamSwitcher : MonoBehaviour
     }
     internal void UpdateMovingCamera(Transform target, bool snap)
     {
+        if (mode == CameraMode.PlayerRail)
+        {
+            if (!target || !activeCamera || !cameraStart || !cameraEnd) return;
+            float playerProgress = PathProgress(target.position, cameraStart.position, cameraEnd.position);
+            Vector3 positionOnRail = Vector3.Lerp(cameraStart.position, cameraEnd.position, playerProgress);
+            activeCamera.transform.SetPositionAndRotation(positionOnRail, cameraStart.rotation);
+            return;
+        }
         if ((mode != CameraMode.Moving && mode != CameraMode.Cinematic) || target == null || activeCamera == null || cameraStart == null || cameraEnd == null) return;
         bool cinematic = mode == CameraMode.Cinematic;
         float progress;

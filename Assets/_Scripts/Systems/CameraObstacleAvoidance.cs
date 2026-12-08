@@ -9,6 +9,10 @@ public sealed class CameraObstacleAvoidance : MonoBehaviour
 {
     [Tooltip("This camera resolves sightlines itself. Only protect its final lens position.")]
     public CinemachineCamera selfDeoccludingCamera;
+    public CinemachineCamera railCamera;
+    private bool UsesForegroundCut(ICinemachineCamera live) =>
+        (selfDeoccludingCamera && ReferenceEquals(live, selfDeoccludingCamera)) ||
+        (railCamera && ReferenceEquals(live, railCamera));
     public Transform player;
     public Vector3 playerPivotOffset = new Vector3(0, 1.3f, 0);
     public LayerMask obstacleLayers = ~0;
@@ -73,7 +77,7 @@ public sealed class CameraObstacleAvoidance : MonoBehaviour
         // scenery. A sweep from the old shot would pin the new shot there forever.
         // Keep checking near-plane overlaps during blends; sweep continuous travel
         // once the new shot owns the view.
-        bool cameraResolved = selfDeoccludingCamera != null && ReferenceEquals(liveCamera, selfDeoccludingCamera);
+        bool cameraResolved = UsesForegroundCut(liveCamera);
         if (cameraResolved)
         {
             pivot = desired;
@@ -186,8 +190,8 @@ public sealed class CameraObstacleAvoidance : MonoBehaviour
 
     private void OnPreCull()
     {
-        if (!Application.isPlaying || !player || !selfDeoccludingCamera || !brain ||
-            brain.IsBlending || !ReferenceEquals(brain.ActiveVirtualCamera, selfDeoccludingCamera)) return;
+        if (!Application.isPlaying || !player || !brain ||
+            brain.IsBlending || !UsesForegroundCut(brain.ActiveVirtualCamera)) return;
 
         Vector3 subject = player.position + playerPivotOffset;
         Vector3 toCamera = transform.position - subject;
