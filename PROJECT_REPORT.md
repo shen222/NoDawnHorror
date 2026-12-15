@@ -423,3 +423,21 @@ Added `Portfolio/NO_DAWN_CareerMap_JP.md`, a short Japanese description of the s
 - Reparented TriggerZone Inside the Elevator (its existing name includes a trailing space) and CC-FInalStage Elevator Inside to Elevator_SM, preserving the trigger's world bounds and the camera's world position, rotation and lens. Both now travel with the elevator car. Corrected the inside trigger's camera reference from the outside elevator view to the intended inside camera, and raised its zone priority from 10 to 20 so it stays selected during the ride.
 - Saved Assets/Scenes/Prototyping/MainGame.unity. Live verification used the normal landing interaction, boarding and inside ride panel to complete a downward ride and an upward return. Across 2,941 sampled updates the camera offset, trigger offset, player containment and live inside camera remained correct. Exiting the cabin released the inside zone and selected the outside elevator view. Reviewed upper/lower landing captures in Temp/ElevatorCameraReview. Physical keyboard input and standalone builds were not tested. No new Console errors appeared.
 - Left MainGame clean in Edit mode with runInBackground=false. Preserved a pre-change scene copy in Temp/restore/ElevatorCamera/MainGame.unity. Verification helpers and captures remain outside Assets.
+
+## 2026-12-15 — Slow the elevator ride slightly
+
+- Increased Blood Pool Elevator travel time from 6 to 8 seconds per floor in Assets/Scenes/Prototyping/MainGame.unity, reducing its average travel speed by 25%. Door timing remains 0.8 seconds.
+- Verified the saved component values and clean Edit-mode scene. A new Play-mode ride was not run for this timing-only adjustment. Preserved a scene copy in Temp/restore/ElevatorSpeed/MainGame.unity and added an Undo step.
+
+## 2026-12-15 — Remove the visible brick walls around the elevator cage
+
+- Removed the 28 elevator-shaft wall triangles from MainGame's Bloodpool_complex_SM-84m renderer using Assets/Generated/ElevatorShaftCutaway.asset. Preserved the 32 unrelated triangles in that combined mesh. The derived mesh keeps the source materials and vertex data, with bounds fitted to its remaining visible geometry. The original shared model asset remains available to other instances.
+- Saved Assets/Scenes/Prototyping/MainGame.unity with the scene-specific cutaway mesh. Retained the original 60-triangle MeshCollider as an invisible shaft barrier. Visually compared the same inside-camera position halfway through the ride before/after and reviewed both landing positions. The brick wall directly behind the cage is absent in the mid-ride result. Evidence is in Temp/ElevatorShaftReview. Restored the car after temporary Edit-mode positioning. A new Play-mode ride and a standalone build were not tested. No new Console errors appeared. Left MainGame saved and clean in Edit mode.
+- Preserved a pre-change scene copy in Temp/restore/ElevatorShaftCutaway/MainGame.unity and an Undo step for the mesh assignment.
+
+## 2026-12-16 — Correct elevator surround removal
+
+- Corrected the previous wall-removal misunderstanding: restored the original 60-triangle brick shaft mesh on Bloodpool_complex_SM-84m. Removed the mottled concrete/plaster surround near the elevator cage from Bloodpool_complex_SM-17m instead. The scene-specific Assets/Generated/ElevatorGateSurroundCutaway.asset retains 704 of the original 1,053 triangles, preserving the other parts of the combined model and its material/vertex data.
+- Saved Assets/Scenes/Prototyping/MainGame.unity. Original MeshColliders remain in place, and the metal cage doors, cabin, moving camera and trigger were preserved. The old brick-cutaway asset is now unused by SM-84m.
+- Visually reviewed the corrected inside-camera renders at both landings and midway through the shaft in Temp/ElevatorSurroundReview. The mottled surround no longer blocks the cabin view; the brick wall is visible behind the cage midway through the ride. Verified the original brick mesh assignment, original 1,053-triangle surround collider, enabled renderer, restored upper car position and clean saved scene. No new Console errors appeared after the baseline cursor. Verification used temporary Edit-mode positioning; a new Play-mode ride and standalone build were not tested.
+- Preserved a pre-correction scene copy in Temp/restore/ElevatorSurroundCorrection/MainGame.unity.
