@@ -1,4 +1,4 @@
-using TMPro;
+﻿using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -8,12 +8,14 @@ public sealed class PlayerItemInteraction : MonoBehaviour
     [Min(1)] public float lettersPerSecond = 35;
     public static bool BlocksPlayer => active != null && active.IsOpen;
     public static bool ConsumedInput => inputFrame == Time.frameCount;
-    public bool IsOpen => current != null;
+    public bool IsOpen => current != null || currentPanel != null || currentLadder != null;
     private static PlayerItemInteraction active;
     private static int inputFrame = -1;
     private TankControls player;
     private HealthManager health;
     private PickupItem current;
+    private GarageDoorPanel currentPanel;
+    private LadderTransition currentLadder;
     private GameObject canvasObject, panel;
     private TextMeshProUGUI prompt, question, yes, no;
     private UnityEngine.UI.RawImage image;
@@ -64,7 +66,9 @@ public sealed class PlayerItemInteraction : MonoBehaviour
         if (panel == null) return;
         if (active == this)
         {
-            if (current == null || !current.IsAvailable || health == null || health.IsDead)
+            if (!IsOpen || (current != null && !current.IsAvailable) ||
+                (currentPanel != null && !currentPanel.IsAvailable) ||
+                (currentLadder != null && !currentLadder.IsAvailable) || health == null || health.IsDead)
             { Close(); return; }
             visibleLetters += Time.unscaledDeltaTime * lettersPerSecond;
             question.maxVisibleCharacters = Mathf.Min(totalLetters, Mathf.FloorToInt(visibleLetters));
@@ -78,6 +82,8 @@ public sealed class PlayerItemInteraction : MonoBehaviour
         }
         var target = CanInteract && Time.timeScale > 0 && !BlocksPlayer ? FindTarget() : null;
         OpenableDoor door = null;
+        GarageDoorPanel panelTarget = null;
+        LadderTransition ladderTarget = null;
         BloodPoolElevator elevator = null;
         string elevatorPrompt = "";
         if (target == null && CanInteract && Time.timeScale > 0 && !ConsumedInput &&
@@ -90,9 +96,15 @@ public sealed class PlayerItemInteraction : MonoBehaviour
             foreach (var candidate in BloodPoolElevator.Active)
                 if (candidate != null && candidate.TryGetUse(player, out float distance, out _, out string label) && distance < nearest)
                 { nearest = distance; elevator = candidate; elevatorPrompt = label; }
+            foreach (var candidate in GarageDoorPanel.Active)
+                if (candidate != null && candidate.TryGetDistance(player, out float distance) && distance < nearest)
+                { nearest = distance; panelTarget = candidate; }
+            foreach (var candidate in LadderTransition.Active)
+                if (candidate != null && candidate.TryGetDistance(player, out float distance) && distance < nearest)
+                { nearest = distance; ladderTarget = candidate; }
         }
-        prompt.text = target != null ? "E  調べる" : elevator != null ? elevatorPrompt : door != null ? door.Prompt : "";
-        if (Input.GetKeyDown(KeyCode.E) && (elevator != null ? elevator.TryUse(player) : door != null && door.TryUse(player)))
+        prompt.text = ladderTarget != null ? "E  はしごを調べる" : panelTarget != null ? "E  ボタンを調べる" : target != null ? "E  調べる" : elevator != null ? elevatorPrompt : door != null ? door.Prompt : "";
+        if (Input.GetKeyDown(KeyCode.E) && (ladderTarget != null ? TryOpen(ladderTarget) : panelTarget != null ? TryOpen(panelTarget) : elevator != null ? elevator.TryUse(player) : door != null && door.TryUse(player)))
             inputFrame = Time.frameCount;
         if (target != null && Input.GetKeyDown(KeyCode.E)) TryOpen(target);
     }
@@ -124,6 +136,45 @@ public sealed class PlayerItemInteraction : MonoBehaviour
         if (panel == null || item == null || !item.IsAvailable || BlocksPlayer || !CanInteract || Time.timeScale <= 0 ||
             Vector3.Distance(transform.position, item.transform.position) > item.interactionRange) return false;
         current = item;
+        currentPanel = null;
+        currentLadder = null;
+        string text = $"<color=#78B477>{Escape(item.DisplayName)}</color> がある。\n拾いますか？";
+        if (!string.IsNullOrWhiteSpace(item.description)) text += "\n<size=22>" + Escape(item.description) + "</size>";
+        OpenConfirmation(text);
+        image.gameObject.SetActive(true);
+        preview.Show(item);
+        image.texture = preview.Texture;
+        return true;
+    }
+
+    public bool TryOpen(GarageDoorPanel controlPanel)
+    {
+        if (panel == null || controlPanel == null || BlocksPlayer || !CanInteract || Time.timeScale <= 0 ||
+            !controlPanel.TryGetDistance(player, out _)) return false;
+        current = null;
+        currentPanel = controlPanel;
+        OpenConfirmation(controlPanel.confirmationText);
+        preview.Clear();
+        image.texture = null;
+        image.gameObject.SetActive(false);
+        return true;
+    }
+
+    public bool TryOpen(LadderTransition ladder)
+    {
+        if (panel == null || ladder == null || BlocksPlayer || !CanInteract || Time.timeScale <= 0 ||
+            !ladder.TryGetDistance(player, out _)) return false;
+        current = null;
+        currentPanel = null;
+        currentLadder = ladder;
+        OpenConfirmation(ladder.confirmationText);
+        preview.Clear();
+        image.texture = null;
+        image.gameObject.SetActive(false);
+        return true;
+    }
+    private void OpenConfirmation(string text)
+    {
         active = this;
         openedFrame = inputFrame = Time.frameCount;
         var aim = player.GetComponent<ShoulderAim>();
@@ -135,16 +186,11 @@ public sealed class PlayerItemInteraction : MonoBehaviour
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
         prompt.text = "";
-        question.text = $"<color=#78B477>{Escape(item.DisplayName)}</color> がある。\n拾いますか？";
-        if (!string.IsNullOrWhiteSpace(item.description)) question.text += "\n<size=22>" + Escape(item.description) + "</size>";
+        question.text = text;
         panel.SetActive(true);
         StartTyping();
-        preview.Show(item);
-        image.texture = preview.Texture;
         Select(true);
-        return true;
     }
-
     private static string Escape(string text) => text.Replace("<", "＜").Replace(">", "＞");
 
     private void StartTyping()
@@ -167,6 +213,21 @@ public sealed class PlayerItemInteraction : MonoBehaviour
             return;
         }
         if (!take) { Close(); return; }
+        if (currentLadder != null)
+        {
+            if (currentLadder.TryTravel(player)) { Close(); return; }
+            question.text = "今は降りられない。";
+            StartTyping();
+            Select(false);
+            return;
+        }
+        if (currentPanel != null)
+        {
+            var controlPanel = currentPanel;
+            Close();
+            controlPanel.TryBeginOpening(player);
+            return;
+        }
         if (current.TryCollect(player, out string message)) { Close(); return; }
         question.text = string.IsNullOrWhiteSpace(message) ? "今は拾えない。" : message;
         StartTyping();
@@ -190,6 +251,8 @@ public sealed class PlayerItemInteraction : MonoBehaviour
         Cursor.lockState = cursorLock;
         Cursor.visible = cursorVisible;
         current = null;
+        currentPanel = null;
+        currentLadder = null;
         active = null;
         if (panel != null) panel.SetActive(false);
         if (image != null) image.texture = null;

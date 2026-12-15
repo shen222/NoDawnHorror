@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using Unity.Cinemachine;
 using System.Collections.Generic;
 
@@ -148,6 +148,21 @@ public sealed class ExplorationCameraRig : MonoBehaviour
         }
     }
 
+    public void NotifyPlayerTeleported(Vector3 positionDelta)
+    {
+        if (FollowCamera != null && player != null)
+        {
+            FollowCamera.OnTargetObjectWarped(player.transform, positionDelta);
+            FollowCamera.PreviousStateIsValid = false;
+        }
+        zoneEntries.Clear();
+        exitedZones.Clear();
+        CurrentZone = null;
+        pendingZone = null;
+        pendingChange = false;
+        outsideTime = pendingTime = shotAge = 0;
+        evaluatedZones = false;
+    }
     private void SelectZone(CamSwitcher zone)
     {
         CurrentZone = zone;

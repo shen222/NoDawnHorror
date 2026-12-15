@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.SceneManagement;
 using TMPro;
 
@@ -103,7 +103,7 @@ public sealed class SurvivalHUD : MonoBehaviour
     private void Update()
     {
         if (health == null || centerText == null) return;
-        if (Input.GetKeyDown(KeyCode.Escape) && !health.IsDead && !PlayerInspection.ConsumedEscape && !PlayerInspection.BlocksPlayer && !PlayerItemInteraction.BlocksPlayer && !PlayerItemInteraction.ConsumedInput)
+        if (Input.GetKeyDown(KeyCode.Escape) && !GarageDoorPanel.IsPlaying && !health.IsDead && !PlayerInspection.ConsumedEscape && !PlayerInspection.BlocksPlayer && !PlayerItemInteraction.BlocksPlayer && !PlayerItemInteraction.ConsumedInput)
         {
             if (!paused)
             {
