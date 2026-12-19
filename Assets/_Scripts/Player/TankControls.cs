@@ -9,6 +9,8 @@ public class TankControls : MonoBehaviour
     private AnimationDriver animationDriver;
     private HealthManager health;
     private ShoulderAim shoulderAim;
+    private PlayerShove shove;
+    public bool IsShoving => shove != null && shove.IsActive;
 
     [SerializeField] private Gun gun;
     public Gun EquippedGun => gun;
@@ -73,6 +75,8 @@ public class TankControls : MonoBehaviour
         shoulderAim = GetComponent<ShoulderAim>();
         if (shoulderAim == null) shoulderAim = gameObject.AddComponent<ShoulderAim>();
         if (gun == null) gun = GetComponentInChildren<Gun>();
+        shove = GetComponent<PlayerShove>();
+        if (shove == null) shove = gameObject.AddComponent<PlayerShove>();
         if (FindFirstObjectByType<ExplorationCameraRig>() == null)
         {
             var rig = new GameObject("Exploration Camera Rig").AddComponent<ExplorationCameraRig>();
@@ -90,10 +94,20 @@ public class TankControls : MonoBehaviour
             shoulderAim.EndAim();
             return;
         }
+        if (IsShoving) { VerticalInput = HorizontalInput = AimVerticalInput = 0f; IsSprinting = false; return; }
+        if (shove != null && Input.GetKeyDown(shove.shoveKey) && shove.TryShove()) return;
         HandleInput();
         HandleQuickTurn();
         HandleMovement();
         HandleAiming();
+    }
+
+    internal void BeginShove()
+    {
+        IsAiming = IsSprinting = false;
+        VerticalInput = HorizontalInput = AimVerticalInput = 0;
+        if (shoulderAim != null) shoulderAim.EndAim();
+        if (gun != null) gun.CancelFocus();
     }
 
     private void HandleInput()

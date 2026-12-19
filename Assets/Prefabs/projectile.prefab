@@ -49,7 +49,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   hitTargetVFXPrefab: {fileID: 3022102558446658867, guid: cc02ac8b1f18c0945b7b83ed91c45111, type: 3}
   hitEnemyVFXPrefab: {fileID: 6008997308874496491, guid: 4a50f2cc682ba8f49a776b279abe215e, type: 3}
-  speed: 20
+  speed: 80
   lifeTime: 4
   damage: 10
   debugHits: 0

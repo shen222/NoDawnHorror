@@ -60,6 +60,34 @@ public class ZombieAI : MonoBehaviour
     }
 
 
+    private EnemyPushback pushback;
+    public bool IsShoved => pushback != null && pushback.IsActive;
+    public virtual bool CanBeShoved => !isDead;
+
+    public bool TryShove(Transform source, Vector3 direction, float distance, float duration)
+    {
+        if (!isActiveAndEnabled || !CanBeShoved || IsShoved) return false;
+        if (pushback == null) pushback = GetComponent<EnemyPushback>();
+        if (pushback == null) pushback = gameObject.AddComponent<EnemyPushback>();
+        var navigation = GetComponent<NavMeshAgent>();
+        if (navigation == null || !navigation.enabled || !navigation.isOnNavMesh || direction.sqrMagnitude < .0001f) return false;
+        OnShoved(duration);
+        return pushback.Begin(this, source, direction, distance, duration);
+    }
+
+    protected virtual void OnShoved(float duration)
+    {
+        StopAllCoroutines();
+        canAttack = true;
+        pursue = false;
+        if (animator != null)
+        {
+            animator.ResetTrigger("Attack");
+            animator.SetBool("Pursue", false);
+            animator.SetTrigger("Stunned");
+        }
+    }
+
     bool isDead = false;
     bool canAttack = true;
     bool pursue = false; 
@@ -76,7 +104,7 @@ public class ZombieAI : MonoBehaviour
 
     protected virtual void Update()
     {
-        if (isDead) return;
+        if (isDead || IsShoved) return;
 
         bool canHearPlayer = CanHearPlayer();
         bool canSeePlayer = CanSeePlayer();
@@ -166,7 +194,8 @@ public class ZombieAI : MonoBehaviour
         
         yield return new WaitForSeconds(attackCooldown);
 
-        agent.isStopped = false; 
+        if (isDead || IsShoved) yield break;
+        agent.isStopped = false;
         canAttack = true;
     }
 
@@ -197,8 +226,9 @@ public class ZombieAI : MonoBehaviour
 
     IEnumerator RecoverFromStun()
     {
-        yield return new WaitForSeconds(1f); 
-        agent.isStopped = false; 
+        yield return new WaitForSeconds(1f);
+        while (IsShoved) yield return null;
+        if (!isDead && agent.enabled && agent.isOnNavMesh) agent.isStopped = false;
     }
 
     void Die()

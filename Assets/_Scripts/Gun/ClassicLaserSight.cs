@@ -39,11 +39,7 @@ public sealed class ClassicLaserSight : MonoBehaviour
 
         Vector3 start = gun.firePoint.position;
         Vector3 direction = gun.firePoint.forward;
-        if (shoulderAiming)
-        {
-            Vector3 offset = shoulder.GetAimPoint() - start;
-            if (offset.sqrMagnitude > .0001f) direction = offset.normalized;
-        }
+        // The sight follows the barrel through recoil instead of staying pinned to the camera.
         float range = Mathf.Max(.1f, maximumDistance);
         if (shoulderAiming) range = Mathf.Max(range, shoulder.aimDistance);
         int count;
@@ -76,6 +72,7 @@ public sealed class ClassicLaserSight : MonoBehaviour
             dot.transform.position = hits[nearest].point + hits[nearest].normal * .01f;
             // World scale is independent of the gun/model's authored scale.
             float diameter = shoulderAiming ? Mathf.Min(dotDiameter, distance * .012f) : dotDiameter;
+            diameter *= Mathf.Lerp(1f, .55f, gun.FocusProgress);
             dot.transform.localScale = Vector3.one * Mathf.Max(.001f, diameter);
         }
     }

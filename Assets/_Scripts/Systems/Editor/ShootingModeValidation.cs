@@ -177,7 +177,7 @@ public static class ShootingModeValidation
             rotation = player.transform.rotation;
             Aim(new Vector2(4, 2), true);
             Check(Quaternion.Angle(rotation, player.transform.rotation) > 1, "mouse aiming still turns the character");
-            Vector3 aimPoint = shoulder.GetAimPoint();
+            Vector3 aimDirection = gun.firePoint.forward;
             Vector3 muzzle = gun.firePoint.position;
             Invoke(laser, "LateUpdate");
             Check(beam.enabled && Vector3.Distance(beam.GetPosition(0), muzzle) < .02f,
@@ -186,10 +186,10 @@ public static class ShootingModeValidation
             Check(Vector3.Distance(shoulderShot.transform.position, muzzle) < .02f,
                 "first-person projectile uses the laser muzzle");
 
-            Check(Vector3.Dot(shoulderShot.transform.forward, (aimPoint - muzzle).normalized) > .999f,
-                "shoulder projectiles converge on the camera aim point");
-            Check(Vector3.Dot(shoulderShot.transform.forward, gun.firePoint.forward) < .5f,
-                "camera targeting differs from classic muzzle targeting");
+            Check(Vector3.Dot(shoulderShot.transform.forward, aimDirection) > .999f,
+                "first-person projectiles follow the visible muzzle and laser");
+            Check(Vector3.Dot(shoulderShot.transform.forward, gun.firePoint.forward) > .999f,
+                "both shooting modes keep projectile and barrel direction aligned");
             Check(gun.CurrentAmmo == gun.magSize - 2, "both modes consume the same magazine");
             UnityEngine.Object.DestroyImmediate(shoulderShot.gameObject);
 

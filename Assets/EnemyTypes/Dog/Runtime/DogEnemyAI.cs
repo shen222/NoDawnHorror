@@ -102,7 +102,7 @@ public sealed class DogEnemyAI : ZombieAI
             if (sink >= 1f) Destroy(gameObject);
             return;
         }
-        if (!Ready) return;
+        if (!Ready || IsShoved) return;
         if ((player == null || targetHealth == null) && Time.time >= nextFindPlayer) FindPlayer();
         if (animator != null) animator.SetFloat("Speed", navigation.velocity.magnitude, 0.12f, Time.deltaTime);
 
@@ -233,7 +233,7 @@ public sealed class DogEnemyAI : ZombieAI
 
     private void StopMoving()
     {
-        if (!Ready) return;
+        if (!Ready || IsShoved) return;
         navigation.isStopped = true;
         navigation.ResetPath();
         if (animator != null) animator.SetFloat("Speed", 0f);
@@ -314,6 +314,17 @@ public sealed class DogEnemyAI : ZombieAI
             return false;
         }
         return true;
+    }
+
+    public override bool CanBeShoved => !IsDead;
+    protected override void OnShoved(float duration)
+    {
+        if (State == Behaviour.Biting) EndJump();
+        biteConsumed = true;
+        State = Behaviour.Hurt;
+        stateUntil = Time.time + duration;
+        nextBite = Mathf.Max(nextBite, stateUntil + .3f);
+        if (animator != null) { animator.ResetTrigger("Attack"); animator.SetFloat("Speed", 0); animator.SetTrigger("Hurt"); }
     }
 
     public override void TakeDamage(int amount)

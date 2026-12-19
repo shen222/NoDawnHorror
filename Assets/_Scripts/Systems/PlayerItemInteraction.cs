@@ -1,4 +1,4 @@
-﻿using TMPro;
+using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -57,7 +57,7 @@ public sealed class PlayerItemInteraction : MonoBehaviour
         BuildUI();
     }
 
-    private bool CanInteract => player != null && player.isActiveAndEnabled && health != null && !health.IsDead &&
+    private bool CanInteract => player != null && !player.IsShoving && player.isActiveAndEnabled && health != null && !health.IsDead &&
         !player.IsAiming && !player.IsQuickTurning && !PlayerInspection.BlocksPlayer &&
         !DialogueSystem.BlocksPlayer && !StoryCameraDirector.IsPlaying;
 

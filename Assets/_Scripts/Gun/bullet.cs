@@ -4,7 +4,7 @@ public class Projectile : MonoBehaviour
 {
     public GameObject hitTargetVFXPrefab;
     public GameObject hitEnemyVFXPrefab;
-    public float speed = 20f;
+    public float speed = 80f;
     public float lifeTime = 20f;
     public int damage = 10;
     [Tooltip("Draw bullet travel and log the collider hit in the Console.")]

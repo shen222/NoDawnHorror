@@ -62,7 +62,7 @@ public sealed class ScissorsEnemyAI : ZombieAI
 
     protected override void Update()
     {
-        if (dead || stunned || attacking) return;
+        if (dead || stunned || attacking || IsShoved) return;
         if (player == null) FindPlayer();
         if (player == null || targetHealth == null || targetHealth.IsDead)
         {
@@ -168,6 +168,17 @@ public sealed class ScissorsEnemyAI : ZombieAI
             navigation.isStopped = true;
             navigation.ResetPath();
         }
+    }
+
+    public override bool CanBeShoved => !dead;
+    protected override void OnShoved(float duration)
+    {
+        StopAllCoroutines();
+        attacking = false; strikeConsumed = true; stunned = false;
+        nextAttackTime = Mathf.Max(nextAttackTime, Time.time + duration + .2f);
+        StopMoving();
+        animator.ResetTrigger("Attack");
+        animator.SetTrigger("Stunned");
     }
 
     public override void TakeDamage(int amount)

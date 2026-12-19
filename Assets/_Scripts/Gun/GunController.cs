@@ -11,6 +11,12 @@ public class Gun : MonoBehaviour
     public int reserveAmmo = 48;
     public float reloadTime = 1.2f;
 
+    [Header("Focused Aiming")]
+    [Tooltip("Seconds of uninterrupted aiming needed for full damage.")]
+    [Min(.1f)] public float focusTime = 2f;
+    [Tooltip("Damage multiplier at full focus. Quick shots keep the projectile's normal damage.")]
+    [Min(1f)] public float maximumFocusDamageMultiplier = 2f;
+
     [Header("References")]
     public Transform firePoint;
     public GameObject shootVFXPrefabA;
@@ -34,6 +40,19 @@ public class Gun : MonoBehaviour
     private bool isReloading = false;
     private float reloadStartedAt;
     private HealthManager ownerHealth;
+    private TankControls ownerControls;
+    private float focusElapsed;
+    private ShootingMode focusMode;
+
+    // Recheck when firing so a blocked or lowered aim cannot spend stale focus.
+    public float FocusProgress => CanFocus && focusMode == ownerControls.CurrentShootingMode ? Mathf.Clamp01(focusElapsed / Mathf.Max(.1f, focusTime)) : 0f;
+    public float FocusDamageMultiplier => Mathf.Lerp(1f, Mathf.Max(1f, maximumFocusDamageMultiplier), FocusProgress);
+    private bool CombatBlocked => Time.timeScale == 0f || PlayerInspection.BlocksPlayer ||
+        PlayerItemInteraction.BlocksPlayer || DialogueSystem.BlocksPlayer || StoryCameraDirector.IsPlaying ||
+        (ownerHealth != null && ownerHealth.IsDead) || (ownerControls != null && ownerControls.IsShoving);
+    private bool CanFocus => isActiveAndEnabled && !CombatBlocked && !isReloading &&
+        ownerControls != null && ownerControls.isActiveAndEnabled && ownerControls.IsAiming &&
+        firePoint != null && projectilePrefab != null;
 
     public int CurrentAmmo => currentAmmo;
     public bool IsReloading => isReloading;
@@ -44,6 +63,7 @@ public class Gun : MonoBehaviour
     {
         currentAmmo = magSize;
         ownerHealth = GetComponentInParent<HealthManager>();
+        ownerControls = GetComponentInParent<TankControls>();
         if (GetComponent<ClassicLaserSight>() == null) gameObject.AddComponent<ClassicLaserSight>();
         // The original gun prefab includes a visible green laser guide mesh.
         // Keep the muzzle transform for firing, but hide its guide in gameplay.
@@ -60,9 +80,21 @@ public class Gun : MonoBehaviour
         }
     }
 
+    private void LateUpdate()
+    {
+        if (!CanFocus) { ResetFocus(); return; }
+        if (focusMode != ownerControls.CurrentShootingMode) ResetFocus();
+        focusMode = ownerControls.CurrentShootingMode;
+        focusElapsed = Mathf.Min(focusElapsed + Time.deltaTime, Mathf.Max(.1f, focusTime));
+    }
+
+    private void ResetFocus() => focusElapsed = 0f;
+    public void CancelFocus() => ResetFocus();
+    private void OnDisable() => ResetFocus();
+
     public void TryShoot()
     {
-        if (Time.timeScale == 0f || PlayerInspection.BlocksPlayer || isReloading || (ownerHealth != null && ownerHealth.IsDead)) return;
+        if (CombatBlocked || isReloading) return;
         if (projectilePrefab == null || firePoint == null) return;
 
         if (!CanShoot()) return;
@@ -86,6 +118,8 @@ public class Gun : MonoBehaviour
 
     private void Shoot()
     {
+        float damageMultiplier = FocusDamageMultiplier;
+        ResetFocus();
         if (characterAnimator != null) characterAnimator.SetTrigger("Shoot");
         if (gunAnimator != null) gunAnimator.SetTrigger("Shoot");
 
@@ -100,18 +134,12 @@ public class Gun : MonoBehaviour
 
         Quaternion shotRotation = firePoint.rotation;
         Vector3 shotOrigin = firePoint.position;
-        var shoulderAim = GetComponentInParent<ShoulderAim>();
-        var aimingPlayer = GetComponentInParent<TankControls>();
-        if (shoulderAim != null && shoulderAim.IsActive &&
-            (aimingPlayer == null || aimingPlayer.CurrentShootingMode == ShootingMode.ShoulderAim))
-        {
-            Vector3 direction = shoulderAim.GetAimPoint() - shotOrigin;
-            if (direction.sqrMagnitude > 0.0001f) shotRotation = Quaternion.LookRotation(direction);
-        }
+        // Match the animated muzzle and laser in both modes, including recoil.
         var shot = Instantiate(projectilePrefab, shotOrigin, shotRotation);
         var projectile = shot.GetComponent<Projectile>();
         if (projectile != null)
         {
+            projectile.damage = Mathf.Max(1, Mathf.RoundToInt(projectile.damage * damageMultiplier));
             var playerControls = GetComponentInParent<TankControls>();
             Transform owner = playerControls != null ? playerControls.transform :
                 ownerHealth != null ? ownerHealth.transform : transform.root;
@@ -134,10 +162,11 @@ public class Gun : MonoBehaviour
 
     public void TryReload()
     {
-        if (Time.timeScale == 0f || PlayerInspection.BlocksPlayer || isReloading || (ownerHealth != null && ownerHealth.IsDead)) return;
+        if (CombatBlocked || isReloading) return;
         if (currentAmmo == magSize) return;
         if (reserveAmmo <= 0) return;
 
+        ResetFocus();
         StartCoroutine(ReloadRoutine());
     }
 
