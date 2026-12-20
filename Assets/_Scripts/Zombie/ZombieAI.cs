@@ -60,6 +60,33 @@ public class ZombieAI : MonoBehaviour
     }
 
 
+    [Header("Bullet hit reactions")]
+    [Min(.1f)] public float bulletStaggerDuration = .4f;
+    [Min(0)] public float bulletStaggerResistance = 1.2f;
+    private float bulletStaggerEnds, nextBulletStagger;
+    public bool IsBulletStaggered => CanBeShoved && Time.time < bulletStaggerEnds;
+
+    public void TakeBulletHit(int amount, bool fullyFocused)
+    {
+        if (amount <= 0 || !CanBeShoved) return;
+        bool stagger = fullyFocused && !IsShoved && Time.time >= nextBulletStagger;
+        float duration = Mathf.Max(.1f, bulletStaggerDuration);
+        if (stagger)
+        {
+            bulletStaggerEnds = Time.time + duration;
+            nextBulletStagger = bulletStaggerEnds + Mathf.Max(0, bulletStaggerResistance);
+        }
+        ApplyDamage(amount, stagger, duration);
+    }
+
+    protected void PlayBulletFlinch()
+    {
+        if (IsShoved || IsBulletStaggered) return;
+        var reaction = GetComponent<EnemyHitFlinch>();
+        if (reaction == null) reaction = gameObject.AddComponent<EnemyHitFlinch>();
+        reaction.Play();
+    }
+
     private EnemyPushback pushback;
     public bool IsShoved => pushback != null && pushback.IsActive;
     public virtual bool CanBeShoved => !isDead;
@@ -104,7 +131,7 @@ public class ZombieAI : MonoBehaviour
 
     protected virtual void Update()
     {
-        if (isDead || IsShoved) return;
+        if (isDead || IsShoved || IsBulletStaggered) return;
 
         bool canHearPlayer = CanHearPlayer();
         bool canSeePlayer = CanSeePlayer();
@@ -199,23 +226,27 @@ public class ZombieAI : MonoBehaviour
         canAttack = true;
     }
 
-    public virtual void TakeDamage(int amount)
-    {
-        if (isDead) return;
+    public virtual void TakeDamage(int amount) => ApplyDamage(amount, true, 1f);
 
-        currentHealth -= amount;
-        if (currentHealth <= 0)
+    protected virtual void ApplyDamage(int amount, bool stagger, float duration)
+    {
+        if (isDead || amount <= 0) return;
+        currentHealth = Mathf.Max(0, currentHealth - amount);
+        if (currentHealth == 0)
         {
+            StopAllCoroutines();
             Die();
         }
-        else
+        else if (stagger)
         {
-            animator.SetTrigger("Stunned");
-            agent.isStopped = true; 
-            StartCoroutine(RecoverFromStun());
+            StopAllCoroutines();
+            canAttack = false;
+            if (animator != null) { animator.ResetTrigger("Attack"); animator.SetTrigger("Stunned"); }
+            if (agent.enabled && agent.isOnNavMesh) agent.isStopped = true;
+            StartCoroutine(RecoverFromStun(duration));
         }
+        else PlayBulletFlinch();
     }
-
     public void PlayFootstep()
     {
         if (audioSource == null || footstepClips == null || footstepClips.Length == 0) return;
@@ -224,11 +255,11 @@ public class ZombieAI : MonoBehaviour
         audioSource.PlayOneShot(clip);
     }
 
-    IEnumerator RecoverFromStun()
+    IEnumerator RecoverFromStun(float duration)
     {
-        yield return new WaitForSeconds(1f);
+        yield return new WaitForSeconds(duration);
         while (IsShoved) yield return null;
-        if (!isDead && agent.enabled && agent.isOnNavMesh) agent.isStopped = false;
+        if (!isDead && agent.enabled && agent.isOnNavMesh) { agent.isStopped = false; canAttack = true; }
     }
 
     void Die()

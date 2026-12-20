@@ -10,6 +10,7 @@ public class Projectile : MonoBehaviour
     [Tooltip("Draw bullet travel and log the collider hit in the Console.")]
     public bool debugHits;
 
+    public bool IsFocusedShot { get; private set; }
     private Transform owner;
     private Collider[] ownColliders;
     private float radius = 0.01f;
@@ -26,9 +27,10 @@ public class Projectile : MonoBehaviour
         }
     }
 
-    public void Initialize(Transform shooter)
+    public void Initialize(Transform shooter, bool fullyFocused = false)
     {
         owner = shooter;
+        IsFocusedShot = fullyFocused;
         if (owner == null) return;
         foreach (var own in ownColliders)
             foreach (var shooterCollider in owner.GetComponentsInChildren<Collider>())
@@ -96,7 +98,7 @@ public class Projectile : MonoBehaviour
         hit = true;
         var zombie = other.GetComponentInParent<ZombieAI>();
         bool enemy = zombie != null || other.gameObject.layer == LayerMask.NameToLayer("Enemy");
-        if (zombie != null) zombie.TakeDamage(damage);
+        if (zombie != null) zombie.TakeBulletHit(damage, IsFocusedShot);
         GameObject effect = enemy ? hitEnemyVFXPrefab :
             other.gameObject.layer == LayerMask.NameToLayer("Target") ? hitTargetVFXPrefab : null;
         if (effect != null) Destroy(Instantiate(effect, position, Quaternion.identity), 3f);

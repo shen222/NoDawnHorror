@@ -13,6 +13,12 @@ public sealed class ScissorsEnemyAI : ZombieAI
     public LayerMask obstructionLayers = ~0;
     public bool autoFindPlayer = true;
 
+    [Header("Scissors sounds")]
+    public AudioClip[] scissorSnipClips;
+    [Range(0, 1)] public float metallicFootstepVolume = .5f;
+    [Range(0, 1)] public float scissorSnipVolume = .65f;
+    private float lastMetalStep = float.NegativeInfinity;
+
     public bool IsDead => dead;
     public bool IsAttacking => attacking;
     public int CurrentHealth => health;
@@ -120,7 +126,26 @@ public sealed class ScissorsEnemyAI : ZombieAI
     {
         if (!attacking || dead || stunned || strikeConsumed) return;
         strikeConsumed = true;
+        PlayScissorsSound(scissorSnipClips, scissorSnipVolume);
         if (CanStrike()) targetHealth.TakeDamage(damage);
+    }
+
+    // Called at each foot plant by the Walk clip; silent while stationary or interrupted.
+    public void ScissorsFootstep()
+    {
+        if (dead || stunned || attacking || IsShoved || IsBulletStaggered || Time.timeScale == 0 ||
+            navigation == null || !navigation.enabled || !navigation.isOnNavMesh ||
+            navigation.velocity.sqrMagnitude < .01f || Time.time - lastMetalStep < .12f) return;
+        lastMetalStep = Time.time;
+        PlayScissorsSound(footstepClips, metallicFootstepVolume);
+    }
+
+    private void PlayScissorsSound(AudioClip[] clips, float volume)
+    {
+        if (Time.timeScale == 0 || audioSource == null || !audioSource.isActiveAndEnabled ||
+            clips == null || clips.Length == 0) return;
+        var clip = clips[Random.Range(0, clips.Length)];
+        if (clip != null) audioSource.PlayOneShot(clip, volume);
     }
 
     private bool CanStrike()
@@ -165,8 +190,9 @@ public sealed class ScissorsEnemyAI : ZombieAI
         animator.SetBool("Pursue", false);
         if (navigation.enabled && navigation.isOnNavMesh)
         {
-            navigation.isStopped = true;
             navigation.ResetPath();
+            navigation.isStopped = true;
+            navigation.velocity = Vector3.zero;
         }
     }
 
@@ -181,10 +207,13 @@ public sealed class ScissorsEnemyAI : ZombieAI
         animator.SetTrigger("Stunned");
     }
 
-    public override void TakeDamage(int amount)
+    public override void TakeDamage(int amount) => ApplyDamage(amount, true, stunDuration);
+
+    protected override void ApplyDamage(int amount, bool stagger, float duration)
     {
         if (dead || amount <= 0) return;
         health = Mathf.Max(0, health - amount);
+        if (health > 0 && !stagger) { PlayBulletFlinch(); return; }
         StopAllCoroutines();
         attacking = false;
         strikeConsumed = true;
@@ -205,13 +234,13 @@ public sealed class ScissorsEnemyAI : ZombieAI
         {
             stunned = true;
             animator.SetTrigger("Stunned");
-            StartCoroutine(Recover());
+            StartCoroutine(Recover(duration));
         }
     }
 
-    private IEnumerator Recover()
+    private IEnumerator Recover(float duration)
     {
-        yield return new WaitForSeconds(stunDuration);
+        yield return new WaitForSeconds(duration);
         stunned = false;
         nextAttackTime = Mathf.Max(nextAttackTime, Time.time + 0.2f);
     }

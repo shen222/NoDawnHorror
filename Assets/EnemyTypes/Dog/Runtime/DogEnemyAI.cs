@@ -234,8 +234,9 @@ public sealed class DogEnemyAI : ZombieAI
     private void StopMoving()
     {
         if (!Ready || IsShoved) return;
-        navigation.isStopped = true;
         navigation.ResetPath();
+        navigation.isStopped = true;
+        navigation.velocity = Vector3.zero;
         if (animator != null) animator.SetFloat("Speed", 0f);
     }
 
@@ -327,11 +328,14 @@ public sealed class DogEnemyAI : ZombieAI
         if (animator != null) { animator.ResetTrigger("Attack"); animator.SetFloat("Speed", 0); animator.SetTrigger("Hurt"); }
     }
 
-    public override void TakeDamage(int amount)
+    public override void TakeDamage(int amount) => ApplyDamage(amount, true, hurtDuration);
+
+    protected override void ApplyDamage(int amount, bool stagger, float duration)
     {
         if (IsDead || amount <= 0) return;
-        if (State == Behaviour.Biting) EndJump();
         CurrentHealth = Mathf.Max(0, CurrentHealth - amount);
+        if (CurrentHealth > 0 && !stagger) { PlayBulletFlinch(); return; }
+        if (State == Behaviour.Biting) EndJump();
         StopMoving();
         biteConsumed = true;
         if (animator != null) animator.ResetTrigger("Attack");
@@ -346,7 +350,7 @@ public sealed class DogEnemyAI : ZombieAI
             return;
         }
         State = Behaviour.Hurt;
-        stateUntil = Time.time + hurtDuration;
+        stateUntil = Time.time + duration;
         nextBite = Mathf.Max(nextBite, stateUntil + 0.3f);
         if (animator != null) animator.SetTrigger("Hurt");
         if (player != null) { rememberedPosition = player.position; lastSensed = Time.time; }

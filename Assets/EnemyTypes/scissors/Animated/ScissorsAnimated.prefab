@@ -236,7 +236,15 @@ MonoBehaviour:
   attackCooldown: 2.2
   maxHealth: 50
   audioSource: {fileID: 7948015416946337178}
-  footstepClips: []
+  footstepClips:
+  - {fileID: 8300000, guid: 3f94c931f463ca24b9990f8686b54c30, type: 3}
+  - {fileID: 8300000, guid: 2ceb5f2a8a0f4ff40921d33629ddb554, type: 3}
+  - {fileID: 8300000, guid: 75d0173869a29484ea8b503f56aab8e7, type: 3}
+  - {fileID: 8300000, guid: 6dc191f6e6e17a94490e4394b9216f4f, type: 3}
+  soundMinDistance: 1.5
+  soundMaxDistance: 18
+  bulletStaggerDuration: 0.4
+  bulletStaggerResistance: 1.2
   attackConeAngle: 90
   attackDuration: 1.6
   stunDuration: 1
@@ -244,6 +252,12 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   autoFindPlayer: 1
+  scissorSnipClips:
+  - {fileID: 8300000, guid: 3bc428eedad6af841bbdfdf56d8c4435, type: 3}
+  - {fileID: 8300000, guid: 31110e91d680923478e40fed005ef1a5, type: 3}
+  - {fileID: 8300000, guid: dcd5bcf2aa8d6ac4e93d0fe29d2c155e, type: 3}
+  metallicFootstepVolume: 0.5
+  scissorSnipVolume: 0.65
 --- !u!82 &7948015416946337178
 AudioSource:
   m_ObjectHideFlags: 0
@@ -257,18 +271,18 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 0
-  m_Volume: 1
+  m_Volume: 0.75
   m_Pitch: 1
   Loop: 0
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
   Priority: 128
-  DopplerLevel: 1
-  MinDistance: 1
-  MaxDistance: 500
+  DopplerLevel: 0
+  MinDistance: 1.5
+  MaxDistance: 18
   Pan2D: 0
-  rolloffMode: 0
+  rolloffMode: 1
   BypassEffects: 0
   BypassListenerEffects: 0
   BypassReverbZones: 0
@@ -331,7 +345,7 @@ AudioSource:
     m_Curve:
     - serializedVersion: 3
       time: 0
-      value: 1
+      value: 0
       inSlope: 0
       outSlope: 0
       tangentMode: 0

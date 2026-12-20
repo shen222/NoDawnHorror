@@ -23,7 +23,7 @@ public sealed class EnemyPushback : MonoBehaviour
         elapsed = travelled = 0;
         distance = Mathf.Max(0, metres); duration = Mathf.Max(.25f, staggerSeconds);
         oldRotation = agent.updateRotation;
-        agent.isStopped = true; agent.ResetPath(); agent.velocity = Vector3.zero;
+        agent.ResetPath(); agent.isStopped = true; agent.velocity = Vector3.zero;
         agent.updateRotation = false;
         IsActive = true;
         return true;

@@ -38,6 +38,7 @@ public static class ScissorsAnimationSetup
             clip.keepOriginalPositionY = true;
             clip.keepOriginalOrientation = true;
             // Model importer stores event time as a fraction of the clip duration.
+            if (shortName == "Walk") clip.events = new[] { new AnimationEvent { time = .005f, functionName = "ScissorsFootstep" }, new AnimationEvent { time = .505f, functionName = "ScissorsFootstep" } };
             if (shortName == "Attack") clip.events = new[] { new AnimationEvent { time = 17f / (clip.lastFrame - clip.firstFrame), functionName = "ScissorsStrike" } };
         }
         importer.clipAnimations = clips;
@@ -136,7 +137,8 @@ public static class ScissorsAnimationSetup
             ai.audioSource.minDistance = ai.soundMinDistance;
             ai.audioSource.maxDistance = ai.soundMaxDistance;
             ai.audioSource.dopplerLevel = 0f;
-            ai.footstepClips = Array.Empty<AudioClip>();
+            ai.footstepClips = Enumerable.Range(1, 4).Select(i => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EnemyTypes/scissors/Audio/MetalFootstep_" + i + ".wav")).Where(c => c != null).ToArray();
+            ai.scissorSnipClips = Enumerable.Range(1, 3).Select(i => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/EnemyTypes/scissors/Audio/ScissorSnip_" + i + ".wav")).Where(c => c != null).ToArray();
             int enemyLayer = LayerMask.NameToLayer("Enemy");
             if (enemyLayer >= 0) foreach (var t in instance.GetComponentsInChildren<Transform>()) t.gameObject.layer = enemyLayer;
             string prefabPath = Folder + "/ScissorsAnimated.prefab";

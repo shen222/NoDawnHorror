@@ -118,6 +118,7 @@ public class Gun : MonoBehaviour
 
     private void Shoot()
     {
+        bool fullyFocused = FocusProgress >= .999f;
         float damageMultiplier = FocusDamageMultiplier;
         ResetFocus();
         if (characterAnimator != null) characterAnimator.SetTrigger("Shoot");
@@ -143,7 +144,7 @@ public class Gun : MonoBehaviour
             var playerControls = GetComponentInParent<TankControls>();
             Transform owner = playerControls != null ? playerControls.transform :
                 ownerHealth != null ? ownerHealth.transform : transform.root;
-            projectile.Initialize(owner);
+            projectile.Initialize(owner, fullyFocused);
         }
 
         GameObject selectedVFX = Random.value > 0.5f ? shootVFXPrefabA : shootVFXPrefabB;

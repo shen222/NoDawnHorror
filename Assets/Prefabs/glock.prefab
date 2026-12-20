@@ -490,10 +490,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 464c14358c4c28541b31904070895c6b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  fireRate: 0.25
+  fireRate: 0.65
+  minimumShotInterval: 0.65
   magSize: 12
   reserveAmmo: 48
   reloadTime: 1.2
+  focusTime: 2
+  maximumFocusDamageMultiplier: 2
   firePoint: {fileID: 3245312467162761294}
   shootVFXPrefabA: {fileID: 0}
   shootVFXPrefabB: {fileID: 0}
@@ -504,6 +507,10 @@ MonoBehaviour:
   gunAnimator: {fileID: 1544365999318474395}
   shellPrefab: {fileID: 1551760882134405314, guid: 176b7886fc4e54f4ab8b0dda059178af, type: 3}
   shellEjectPoint: {fileID: 0}
+  audioSource: {fileID: 0}
+  gunshotClips: []
+  reloadClip: {fileID: 0}
+  emptyClip: {fileID: 0}
 --- !u!95 &1544365999318474395
 Animator:
   serializedVersion: 7
