@@ -12,8 +12,14 @@ public class HealthManager : MonoBehaviour
     [SerializeField] private Animator animator;
     [SerializeField] private ParticleSystem bloodParticlePrefab;
     private int currentHealth;
+    private Collider body;
+    private TankControls controls;
+    private float hitStunUntil;
+    private static readonly int HitState = Animator.StringToHash("Base Layer.damage_head");
+    private static readonly int DeathState = Animator.StringToHash("Base Layer.damage_death");
 
     public bool IsDead { get; private set; }
+    public bool IsHitStunned => Time.time < hitStunUntil;
     public int CurrentHealth => currentHealth;
     public int MaxHealth => maxHealth;
 
@@ -26,48 +32,72 @@ public class HealthManager : MonoBehaviour
     void Start()
     {
         if (animator == null) animator = GetComponent<Animator>();
+        body = GetComponent<Collider>();
+        controls = GetComponent<TankControls>();
         currentHealth = maxHealth;
         IsDead = false;
         OnHealthChanged?.Invoke(currentHealth, maxHealth);
     }
 
-    public void TakeDamage(int amount)
+    public void TakeDamage(int amount) => TakeDamage(amount, transform.position + Vector3.up);
+
+    public void TakeDamage(int amount, Vector3 contact)
     {
         if (IsDead || amount <= 0) return;
 
-        currentHealth -= amount;
-        currentHealth = Mathf.Clamp(currentHealth, 0, maxHealth);
+        currentHealth = Mathf.Max(0, currentHealth - amount);
+        if (currentHealth == 0)
+        {
+            IsDead = true;
+            ReactToDamage(DeathState, "Death");
+        }
+        else
+        {
+            hitStunUntil = Time.time + .28f;
+            ReactToDamage(HitState, "TakeDamage");
+        }
 
         OnHealthChanged?.Invoke(currentHealth, maxHealth);
-        if (animator != null) animator.SetTrigger("TakeDamage");
-        // Play blood splatter effect
+        SpawnBlood(contact);
+        if (audioSource != null && reactionSFX != null) audioSource.PlayOneShot(reactionSFX);
+        if (audioSource != null && bloodHitSFX != null) audioSource.PlayOneShot(bloodHitSFX, 2f);
+        if (IsDead) OnDeath?.Invoke();
+    }
 
-        // Play reaction sound
-        if (audioSource != null && reactionSFX != null)
+    private void ReactToDamage(int state, string trigger)
+    {
+        if (controls != null) controls.InterruptForDamage();
+        if (animator == null) return;
+        if (!animator.HasState(0, state))
         {
-            audioSource.PlayOneShot(reactionSFX);
+            animator.SetTrigger(trigger);
+            return;
         }
+        animator.ResetTrigger("TakeDamage");
+        animator.ResetTrigger("Death");
+        animator.ResetTrigger("Shoot");
+        animator.ResetTrigger("Reload");
+        animator.ResetTrigger("Shove");
+        animator.SetBool("IsAiming", false);
+        animator.SetBool("QuickTurn", false);
+        animator.CrossFadeInFixedTime(state, .06f, 0, 0f);
+    }
 
-        // Spawn blood effect
-        if (bloodParticlePrefab != null)
+    private void SpawnBlood(Vector3 contact)
+    {
+        if (bloodParticlePrefab == null) return;
+        // Put the effect on the visible surface along the same view ray as the contact.
+        var camera = Camera.main;
+        if (camera != null && body != null)
         {
-            ParticleSystem bloodEffect = Instantiate(
-                bloodParticlePrefab,
-                transform.position + Vector3.up * 1f,
-                Quaternion.identity
-            );
-
-            bloodEffect.Play();
-            Destroy(bloodEffect.gameObject, 5f);
+            Vector3 direction = contact - camera.transform.position;
+            var ray = new Ray(camera.transform.position, direction.normalized);
+            if (body.Raycast(ray, out var surface, direction.magnitude + .2f))
+                contact = surface.point - ray.direction * .09f;
         }
-
-
-        if (currentHealth <= 0)
-        {
-            Die();
-        }
-
-        if (audioSource != null && bloodHitSFX != null) audioSource.PlayOneShot(bloodHitSFX, 2.0f);
+        var blood = Instantiate(bloodParticlePrefab, contact, Quaternion.identity);
+        blood.Play(true);
+        Destroy(blood.gameObject, 5f);
     }
 
     public void Heal(int amount)
@@ -83,18 +113,11 @@ public class HealthManager : MonoBehaviour
         Debug.Log("Healed for " + amount + " points. Current health: " + currentHealth);
     }
 
-    private void Die()
-    {
-        IsDead = true;
-        OnDeath?.Invoke();
-        if (animator != null) animator.SetTrigger("Death");
-        // Additional death logic (e.g., triggering animations, disabling controls) can be added here.
-    }
-
     public void ResetHealth()
     {
         currentHealth = maxHealth;
         IsDead = false;
+        hitStunUntil = 0f;
         OnHealthChanged?.Invoke(currentHealth, maxHealth);
     }
 }

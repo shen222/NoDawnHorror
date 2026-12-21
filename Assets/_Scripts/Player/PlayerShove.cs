@@ -29,7 +29,7 @@ public sealed class PlayerShove : MonoBehaviour
         animator = driver != null ? driver.animator : GetComponentInChildren<Animator>();
     }
     private bool Blocked => controls == null || !controls.isActiveAndEnabled || Time.timeScale == 0 ||
-        (health != null && health.IsDead) || PlayerInspection.BlocksPlayer || PlayerItemInteraction.BlocksPlayer ||
+        (health != null && (health.IsDead || health.IsHitStunned)) || PlayerInspection.BlocksPlayer || PlayerItemInteraction.BlocksPlayer ||
         DialogueSystem.BlocksPlayer || StoryCameraDirector.IsPlaying || GarageDoorPanel.IsPlaying;
 
     public bool TryShove()
@@ -100,7 +100,7 @@ public sealed class PlayerShove : MonoBehaviour
         }
         return nearest;
     }
-    private void Cancel()
+    internal void Cancel()
     {
         IsActive = false;
         if (animator != null) animator.ResetTrigger("Shove");

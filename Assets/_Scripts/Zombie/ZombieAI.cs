@@ -1,5 +1,4 @@
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -24,7 +23,28 @@ public class ZombieAI : MonoBehaviour
     [Header("Combat")]
     public float attackRange = 1.5f;
     public int damage = 10;
+    [Min(0f)] public float attackHitDelay = 0.5f;
     public float attackCooldown = 1.5f;
+    [Tooltip("When assigned, the attack clip opens a contact window on this animated hand.")]
+    [SerializeField] private Transform strikeHand;
+    [SerializeField, Min(.01f)] private float strikeRadius = .18f;
+
+    [Header("Wandering")]
+    [SerializeField, Min(0f)] private float wanderRadius;
+    [SerializeField, Min(.1f)] private float wanderSpeed = .9f;
+    private static readonly int Wander = Animator.StringToHash("Wander");
+    private NavMeshPath wanderPath;
+    private Vector3? home;
+    private Vector3 wanderDestination;
+    private bool wandering;
+    private float nextWanderTime;
+    private Transform resolvedPlayer;
+    private HealthManager targetHealth;
+    private Collider targetBody;
+    private TankControls targetControls;
+    private bool attacking, strikeOpen, strikeClosing, strikeConsumed;
+    private Vector3 previousStrikePosition;
+    private readonly Collider[] strikeHits = new Collider[8];
 
     [Header("Health")]
     public int maxHealth = 50;
@@ -105,8 +125,9 @@ public class ZombieAI : MonoBehaviour
     protected virtual void OnShoved(float duration)
     {
         StopAllCoroutines();
+        StopAttack();
+        StopWandering();
         canAttack = true;
-        pursue = false;
         if (animator != null)
         {
             animator.ResetTrigger("Attack");
@@ -117,13 +138,17 @@ public class ZombieAI : MonoBehaviour
 
     bool isDead = false;
     bool canAttack = true;
-    bool pursue = false; 
-
     protected virtual void Awake()
     {
         ConfigureEnemyAudio();
         agent = GetComponent<NavMeshAgent>();
+        if (animator == null) animator = GetComponent<Animator>();
         currentHealth = maxHealth;
+        if (wanderRadius > 0f)
+        {
+            wanderPath = new NavMeshPath();
+            nextWanderTime = Time.time + Random.Range(.6f, 1.4f);
+        }
 
         Collider collider = GetComponent<Collider>();
         collider.isTrigger = true; 
@@ -131,99 +156,175 @@ public class ZombieAI : MonoBehaviour
 
     protected virtual void Update()
     {
-        if (isDead || IsShoved || IsBulletStaggered) return;
-
-        bool canHearPlayer = CanHearPlayer();
-        bool canSeePlayer = CanSeePlayer();
-
-        if (canHearPlayer)
+        if (isDead || IsShoved || IsBulletStaggered || !canAttack || !agent.enabled || !agent.isOnNavMesh) return;
+        home ??= transform.position;
+        RefreshTarget();
+        bool visible = CanSeePlayer();
+        if (visible) lastKnownPosition = player.position;
+        else if (!AliveTarget || lastKnownPosition.HasValue &&
+                 Vector3.Distance(transform.position, lastKnownPosition.Value) <= .5f)
         {
-            TurnTowardsPlayer();
+            if (lastKnownPosition.HasValue && agent.hasPath) agent.ResetPath();
+            lastKnownPosition = null;
         }
 
-        if (canSeePlayer)
-        {
-            lastKnownPosition = player.position; // Update last known position
-            pursue = true;
-        }
-        else if (lastKnownPosition.HasValue)
-        {
-            pursue = true;
-        }
-        else
-        {
-            pursue = false;
-        }
-
-        animator.SetBool("Pursue", pursue);
-
-        if (pursue)
-        {
-            agent.speed = walkSpeed;
-
-            if (canSeePlayer)
-            {
-                agent.SetDestination(player.position);
-            }
-            else if (lastKnownPosition.HasValue)
-            {
-                agent.SetDestination(lastKnownPosition.Value);
-
-                // Clear last known position if the zombie reaches it
-                if (Vector3.Distance(transform.position, lastKnownPosition.Value) <= 0.5f)
-                {
-                    lastKnownPosition = null;
-                }
-            }
-        }
-        else
-        {
-            agent.ResetPath();
-        }
-
-        if (isDead || !canAttack) return;
-
-        // Check if the player is within attack range
-        if (player != null && Vector3.Distance(transform.position, player.position) <= attackRange)
+        if (visible && CanReachTarget())
         {
             StartCoroutine(PerformAttack());
+            return;
+        }
+
+        if (lastKnownPosition.HasValue)
+        {
+            StopWandering();
+            agent.speed = walkSpeed;
+            agent.SetDestination(lastKnownPosition.Value);
+            animator.SetBool("Pursue", true);
+            return;
+        }
+
+        animator.SetBool("Pursue", false);
+        // Footsteps can make her look over, but she needs a clear view to pursue.
+        if (AliveTarget && targetControls != null &&
+            (Mathf.Abs(targetControls.VerticalInput) > .15f || targetControls.IsQuickTurning) &&
+            (player.position - transform.position).sqrMagnitude <= hearingRadius * hearingRadius)
+        {
+            if (wandering) agent.ResetPath();
+            StopWandering();
+            FacePlayer(false);
+            return;
+        }
+        WanderNearHome();
+    }
+
+    private void WanderNearHome()
+    {
+        if (wanderPath == null)
+        {
+            if (agent.hasPath) agent.ResetPath();
+            return;
+        }
+        if (wandering)
+        {
+            if (agent.pathPending) return;
+            if (agent.hasPath && agent.pathStatus == NavMeshPathStatus.PathComplete &&
+                Vector3.Distance(transform.position, wanderDestination) > agent.stoppingDistance + .16f) return;
+            agent.ResetPath();
+            StopWandering();
+        }
+        if (Time.time < nextWanderTime) return;
+        nextWanderTime = Time.time + 1f;
+
+        var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+        bool returning = (transform.position - home.Value).sqrMagnitude > wanderRadius * wanderRadius;
+        for (int attempt = 0; attempt < 8; attempt++)
+        {
+            Vector2 offset = returning ? Vector2.zero : Random.insideUnitCircle * wanderRadius;
+            Vector3 candidate = home.Value + new Vector3(offset.x, 0f, offset.y);
+            if (!NavMesh.SamplePosition(candidate, out var point, .65f, filter) ||
+                Mathf.Abs(point.position.y - home.Value.y) > .65f ||
+                Vector3.Distance(point.position, home.Value) > wanderRadius ||
+                Vector3.Distance(point.position, transform.position) < .85f ||
+                !agent.CalculatePath(point.position, wanderPath) ||
+                wanderPath.status != NavMeshPathStatus.PathComplete) continue;
+            bool staysNearby = true;
+            foreach (var corner in wanderPath.corners)
+            {
+                if (Mathf.Abs(corner.y - home.Value.y) > .65f ||
+                    !returning && Vector3.Distance(corner, home.Value) > wanderRadius + .15f)
+                {
+                    staysNearby = false;
+                    break;
+                }
+            }
+            if (!staysNearby || !agent.SetPath(wanderPath)) continue;
+            agent.speed = wanderSpeed;
+            wanderDestination = point.position;
+            wandering = true;
+            animator.SetBool(Wander, true);
+            return;
         }
     }
-    
-    IEnumerator PerformAttack()
+
+    private void StopWandering()
+    {
+        if (!wandering) return;
+        wandering = false;
+        nextWanderTime = Time.time + Random.Range(.85f, 1.65f);
+        animator.SetBool(Wander, false);
+    }
+
+    private IEnumerator PerformAttack()
     {
         canAttack = false;
-        agent.isStopped = true; 
-        pursue = false;
-
-        // Rotate to face the player
-        if (player != null)
-        {
-            Vector3 directionToPlayer = (player.position - transform.position).normalized;
-            Quaternion lookRotation = Quaternion.LookRotation(new Vector3(directionToPlayer.x, 0, directionToPlayer.z));
-            transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, Time.deltaTime * turnSpeed);
-        }
-
+        attacking = true;
+        strikeConsumed = false;
+        if (strikeHand != null) previousStrikePosition = StrikePosition;
+        StopWandering();
+        agent.ResetPath();
+        agent.isStopped = true;
+        animator.SetBool("Pursue", false);
+        FacePlayer(true);
         animator.SetTrigger("Attack");
-        
-        // Wait for the attack animation to reach the damage frame
-        yield return new WaitForSeconds(.5f);
 
-        // Check if the player is still within range during the damage frame
-        if (player != null && Vector3.Distance(transform.position, player.position) <= attackRange)
+        yield return new WaitForSeconds(attackHitDelay);
+        if (strikeHand == null && CanReachTarget())
         {
-            HealthManager playerHealth = player.GetComponent<HealthManager>();
-            if (playerHealth != null)
-            {
-                playerHealth.TakeDamage(damage);
-            }
+            targetHealth.TakeDamage(damage);
         }
-        
         yield return new WaitForSeconds(attackCooldown);
 
+        StopAttack();
         if (isDead || IsShoved) yield break;
-        agent.isStopped = false;
+        if (agent.enabled && agent.isOnNavMesh) agent.isStopped = false;
         canAttack = true;
+    }
+
+    // The girl clip opens and closes this window around the forward sweep.
+    public void OpenStrikeWindow()
+    {
+        if (!attacking || strikeHand == null || strikeConsumed) return;
+        strikeOpen = true;
+    }
+
+    public void CloseStrikeWindow() => strikeClosing = true;
+
+    private Vector3 StrikePosition => strikeHand.position + strikeHand.up * .09f;
+
+    private void LateUpdate()
+    {
+        if (!attacking || strikeHand == null || Time.timeScale == 0f) return;
+        Vector3 position = StrikePosition;
+        if (!strikeOpen || strikeConsumed || !AliveTarget || targetBody == null)
+        {
+            previousStrikePosition = position;
+            return;
+        }
+        // Sweep between samples so a fast hand cannot pass through the player between frames.
+        int count = Physics.OverlapCapsuleNonAlloc(previousStrikePosition, position, strikeRadius,
+            strikeHits, 1 << targetBody.gameObject.layer, QueryTriggerInteraction.Ignore);
+        previousStrikePosition = position;
+        if (strikeClosing) strikeOpen = false;
+        for (int i = 0; i < count; i++)
+        {
+            if (strikeHits[i] != targetBody || !ClearPathToTarget()) continue;
+            Vector3 towardsBody = targetBody.bounds.center - position;
+            Vector3 origin = position - towardsBody.normalized * strikeRadius;
+            Vector3 direction = targetBody.bounds.center - origin;
+            Vector3 contact = targetBody.Raycast(new Ray(origin, direction.normalized), out var hit, direction.magnitude)
+                ? hit.point
+                : targetBody.ClosestPointOnBounds(position);
+            strikeConsumed = true;
+            targetHealth.TakeDamage(damage, contact);
+            return;
+        }
+    }
+
+    private void StopAttack()
+    {
+        attacking = false;
+        strikeOpen = false;
+        strikeClosing = false;
     }
 
     public virtual void TakeDamage(int amount) => ApplyDamage(amount, true, 1f);
@@ -235,13 +336,22 @@ public class ZombieAI : MonoBehaviour
         if (currentHealth == 0)
         {
             StopAllCoroutines();
+            StopAttack();
+            StopWandering();
             Die();
         }
         else if (stagger)
         {
             StopAllCoroutines();
+            StopAttack();
+            StopWandering();
             canAttack = false;
-            if (animator != null) { animator.ResetTrigger("Attack"); animator.SetTrigger("Stunned"); }
+            if (animator != null)
+            {
+                animator.SetBool("Pursue", false);
+                animator.ResetTrigger("Attack");
+                animator.SetTrigger("Stunned");
+            }
             if (agent.enabled && agent.isOnNavMesh) agent.isStopped = true;
             StartCoroutine(RecoverFromStun(duration));
         }
@@ -265,7 +375,7 @@ public class ZombieAI : MonoBehaviour
     void Die()
     {
         isDead = true;
-        agent.isStopped = true;
+        if (agent.enabled && agent.isOnNavMesh) agent.isStopped = true;
         animator.SetTrigger("Dead");
         
         // Disable the collider
@@ -306,29 +416,58 @@ public class ZombieAI : MonoBehaviour
         Destroy(gameObject);
     }
 
-    bool CanSeePlayer()
+    private void RefreshTarget()
     {
-        if (player == null || isDead) return false;
-
-        Vector3 directionToPlayer = (player.position - transform.position).normalized;
-        float angle = Vector3.Angle(transform.forward, directionToPlayer);
-        return angle <= visionConeAngle / 2 && Vector3.Distance(transform.position, player.position) <= visionDistance;
+        if (resolvedPlayer == player) return;
+        resolvedPlayer = player;
+        targetHealth = player != null ? player.GetComponentInParent<HealthManager>() : null;
+        targetBody = targetHealth != null ? targetHealth.GetComponent<Collider>() : null;
+        targetControls = targetHealth != null ? targetHealth.GetComponent<TankControls>() : null;
     }
 
-    bool CanHearPlayer()
-    {
-        if (player == null || isDead) return false;
+    private bool AliveTarget => player != null && targetHealth != null && !targetHealth.IsDead;
 
-        return Vector3.Distance(transform.position, player.position) <= hearingRadius;
+    private bool CanSeePlayer()
+    {
+        if (!AliveTarget) return false;
+        Vector3 offset = player.position - transform.position;
+        if (Mathf.Abs(offset.y) > 1.2f) return false;
+        offset.y = 0;
+        return offset.sqrMagnitude <= visionDistance * visionDistance &&
+            Vector3.Angle(transform.forward, offset) <= visionConeAngle * .5f && ClearPathToTarget();
     }
 
-    void TurnTowardsPlayer()
+    private bool CanReachTarget()
     {
-        if (player == null) return;
+        if (!AliveTarget) return false;
+        Vector3 offset = player.position - transform.position;
+        if (Mathf.Abs(offset.y) > .75f) return false;
+        offset.y = 0f;
+        return offset.sqrMagnitude <= attackRange * attackRange && ClearPathToTarget();
+    }
 
-        Vector3 directionToPlayer = (player.position - transform.position).normalized;
-        Quaternion lookRotation = Quaternion.LookRotation(new Vector3(directionToPlayer.x, 0, directionToPlayer.z));
-        transform.rotation = Quaternion.RotateTowards(transform.rotation, lookRotation, turnSpeed * Time.deltaTime);
+    private bool ClearPathToTarget()
+    {
+        Vector3 from = transform.position + Vector3.up * 1.05f;
+        Vector3 to = targetBody != null ? targetBody.bounds.center : player.position + Vector3.up;
+        Vector3 direction = to - from;
+        foreach (var hit in Physics.RaycastAll(from, direction.normalized, direction.magnitude,
+                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            if (hit.transform.IsChildOf(transform) || hit.transform.IsChildOf(player) ||
+                hit.transform.IsChildOf(targetHealth.transform)) continue;
+            return false;
+        }
+        return true;
+    }
+
+    private void FacePlayer(bool immediately)
+    {
+        Vector3 offset = player.position - transform.position;
+        offset.y = 0f;
+        if (offset.sqrMagnitude < .0001f) return;
+        var rotation = Quaternion.LookRotation(offset);
+        transform.rotation = immediately ? rotation : Quaternion.RotateTowards(transform.rotation, rotation, turnSpeed * Time.deltaTime);
     }
 
     void OnDrawGizmos()

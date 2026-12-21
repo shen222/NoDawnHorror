@@ -94,6 +94,11 @@ public class TankControls : MonoBehaviour
             shoulderAim.EndAim();
             return;
         }
+        if (health != null && health.IsHitStunned)
+        {
+            if (controller.enabled) controller.Move(Vector3.down * .1f);
+            return;
+        }
         if (IsShoving) { VerticalInput = HorizontalInput = AimVerticalInput = 0f; IsSprinting = false; return; }
         if (shove != null && Input.GetKeyDown(shove.shoveKey) && shove.TryShove()) return;
         HandleInput();
@@ -108,6 +113,12 @@ public class TankControls : MonoBehaviour
         VerticalInput = HorizontalInput = AimVerticalInput = 0;
         if (shoulderAim != null) shoulderAim.EndAim();
         if (gun != null) gun.CancelFocus();
+    }
+
+    internal void InterruptForDamage()
+    {
+        BeginShove();
+        if (shove != null) shove.Cancel();
     }
 
     private void HandleInput()
@@ -240,7 +251,7 @@ public class TankControls : MonoBehaviour
 
         float elapsed = 0f;
 
-        while (elapsed < quickTurnTime && (health == null || !health.IsDead))
+        while (elapsed < quickTurnTime && (health == null || !health.IsDead && !health.IsHitStunned))
         {
             if (StoryCameraDirector.BlocksPlayer || DialogueSystem.BlocksPlayer) { yield return null; continue; }
             float t = elapsed / quickTurnTime;
@@ -250,7 +261,7 @@ public class TankControls : MonoBehaviour
             yield return null;
         }
 
-        if (health == null || !health.IsDead) transform.rotation = endRot;
+        if (health == null || !health.IsDead && !health.IsHitStunned) transform.rotation = endRot;
 
         // Start cooldown
         quickTurnCooldownTimer = quickTurnCooldown;

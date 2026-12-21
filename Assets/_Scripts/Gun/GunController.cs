@@ -49,7 +49,8 @@ public class Gun : MonoBehaviour
     public float FocusDamageMultiplier => Mathf.Lerp(1f, Mathf.Max(1f, maximumFocusDamageMultiplier), FocusProgress);
     private bool CombatBlocked => Time.timeScale == 0f || PlayerInspection.BlocksPlayer ||
         PlayerItemInteraction.BlocksPlayer || DialogueSystem.BlocksPlayer || StoryCameraDirector.IsPlaying ||
-        (ownerHealth != null && ownerHealth.IsDead) || (ownerControls != null && ownerControls.IsShoving);
+        (ownerHealth != null && (ownerHealth.IsDead || ownerHealth.IsHitStunned)) ||
+        (ownerControls != null && ownerControls.IsShoving);
     private bool CanFocus => isActiveAndEnabled && !CombatBlocked && !isReloading &&
         ownerControls != null && ownerControls.isActiveAndEnabled && ownerControls.IsAiming &&
         firePoint != null && projectilePrefab != null;

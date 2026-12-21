@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!221 &22100000
+AnimatorOverrideController:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: PSX Girl
+  m_Controller: {fileID: 9100000, guid: 5221dbfa319bd584eaf10f53171e9493, type: 2}
+  m_Clips:
+  - m_OriginalClip: {fileID: 7400000, guid: b81e2af14e339ab43a9e0f2d5cd6289b, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 74b60829160439b4f964cbf3bde49a60, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 4adb6b981b6efdb468560ca6a5ddcd81, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: d978b4bb05059fc40bf865a91e8adffd, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 4429c553484238849879b0d2fefbfba0, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 19062ddbb2bf6cc45be7a385d237d5e0, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: b6c2e1a20f342db4aa6414f5c2b4f03c, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 4bc549d6b775b5049868c8c12a9fc36a, type: 2}
+  - m_OriginalClip: {fileID: 7400000, guid: 592f0dcc3c0f6224a9dcac5593b497f6, type: 2}
+    m_OverrideClip: {fileID: 7400000, guid: 0b95fc1d99fdf1d41a3749a22de81d20, type: 2}

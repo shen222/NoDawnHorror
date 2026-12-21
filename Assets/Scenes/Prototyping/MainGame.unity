@@ -7647,11 +7647,11 @@ PrefabInstance:
       objectReference: {fileID: 468265294}
     - target: {fileID: 5535049438300787522, guid: 539fe5f99e3f7b343a5a56c75bac50ca, type: 3}
       propertyPath: maxHealth
-      value: 100
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 5535049438300787522, guid: 539fe5f99e3f7b343a5a56c75bac50ca, type: 3}
       propertyPath: walkSpeed
-      value: 1.4
+      value: 0.6
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -8313,7 +8313,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3879306630438216328, guid: 7465dbd088b313d4db3f689e6e1628e3, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 118.56
+      value: 109.06
       objectReference: {fileID: 0}
     - target: {fileID: 3879306630438216328, guid: 7465dbd088b313d4db3f689e6e1628e3, type: 3}
       propertyPath: m_LocalRotation.w
@@ -31254,7 +31254,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4764937450160678295, guid: b0ed3ef7b10ee1c4c8261344791cc681, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -20.519997
+      value: -23.34
       objectReference: {fileID: 0}
     - target: {fileID: 4764937450160678295, guid: b0ed3ef7b10ee1c4c8261344791cc681, type: 3}
       propertyPath: m_LocalPosition.y
@@ -35083,7 +35083,7 @@ Transform:
   m_GameObject: {fileID: 1761795720}
   serializedVersion: 2
   m_LocalRotation: {x: 0.10136932, y: 0, z: 0, w: 0.9948489}
-  m_LocalPosition: {x: -0.76669216, y: 3.4381886, z: 5.646883}
+  m_LocalPosition: {x: -0.76669216, y: 3.4381886, z: -3.853117}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -39719,7 +39719,7 @@ Camera:
   m_ShutterSpeed: 0.005
   m_Aperture: 16
   m_FocusDistance: 10
-  m_FocalLength: 14.7
+  m_FocalLength: 16.9
   m_BladeCount: 5
   m_Curvature: {x: 2, y: 11}
   m_BarrelClipping: 0.25
@@ -39733,8 +39733,8 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.01
-  far clip plane: 12.05
-  field of view: 66.83876
+  far clip plane: 20
+  field of view: 59.708584
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -39760,8 +39760,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2027321427}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.008947861, y: 0.6871526, z: 0.021480482, w: -0.72614044}
-  m_LocalPosition: {x: 115.119995, y: -21.92, z: -21.499992}
+  m_LocalRotation: {x: -0.17549679, y: -0.45245957, z: 0.10151345, w: -0.86843324}
+  m_LocalPosition: {x: 107.025986, y: -11.7039995, z: -21.683998}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -40031,7 +40031,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4764937450160678295, guid: b0ed3ef7b10ee1c4c8261344791cc681, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -20.32
+      value: -18.46
       objectReference: {fileID: 0}
     - target: {fileID: 4764937450160678295, guid: b0ed3ef7b10ee1c4c8261344791cc681, type: 3}
       propertyPath: m_LocalPosition.y
@@ -40080,6 +40080,10 @@ PrefabInstance:
     - target: {fileID: 6467741261946597582, guid: b0ed3ef7b10ee1c4c8261344791cc681, type: 3}
       propertyPath: m_Enabled
       value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6467741261946597582, guid: b0ed3ef7b10ee1c4c8261344791cc681, type: 3}
+      propertyPath: maxHealth
+      value: 50
       objectReference: {fileID: 0}
     - target: {fileID: 6467741261946597582, guid: b0ed3ef7b10ee1c4c8261344791cc681, type: 3}
       propertyPath: audioSource
