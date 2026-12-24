@@ -1518,6 +1518,79 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 101269636}
   m_Mesh: {fileID: 4596239184023814631, guid: 40cb90ba01e862241990136bb01d1b75, type: 3}
+--- !u!1 &101449680
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 101449682}
+  - component: {fileID: 101449681}
+  m_Layer: 0
+  m_Name: Adaptive Horror Audio
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &101449681
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 101449680}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 251346ed6d924cc45b1c19056a8ca9a2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  player: {fileID: 1439817441}
+  finalHallwayZones:
+  - {fileID: 220354381}
+  - {fileID: 1570001327}
+  - {fileID: 1724560980}
+  hallwayVersion: 0
+  outputGroup: {fileID: 0}
+  roomTone: {fileID: 8300000, guid: dc2ea1b181b970a4aacfbd1dc3193d73, type: 3}
+  closingIn: {fileID: 8300000, guid: fd4db10f699eac14e975b72ec9836b4f, type: 3}
+  lastPulse: {fileID: 8300000, guid: 841a7b4cb7c88c243a18d45d2c4e1cc7, type: 3}
+  stillAir: {fileID: 8300000, guid: 9befe8169fb770e438f409149188fa6f, type: 3}
+  hallwayExtended: {fileID: 8300000, guid: 9d0e19472d77ed548af5172ec31fb31e, type: 3}
+  hallwayRustedStrings: {fileID: 8300000, guid: 4bf0a878d87ec4f4b9409cdbda8b0644, type: 3}
+  masterVolume: 0.6
+  roomToneVolume: 0.12
+  proximityVolume: 0.18
+  combatVolume: 0.26
+  aftermathVolume: 0.18
+  hallwayVolume: 0.25
+  proximityDistance: 16
+  combatDistance: 14
+  combatReleaseDistance: 22
+  maximumFloorDifference: 3.25
+  disengageDelay: 3
+  scanInterval: 0.15
+  proximityLoopStart: 10
+  proximityLoopEnd: 28.5
+  combatLoopStart: 16
+  combatLoopEnd: 135
+--- !u!4 &101449682
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 101449680}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &107347708
 GameObject:
   m_ObjectHideFlags: 0
@@ -30258,12 +30331,12 @@ AudioSource:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1484883065}
-  m_Enabled: 1
+  m_Enabled: 0
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: d0ce7ab2966d8f94ca169af11b2a1cd9, type: 3}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 0.05
   m_Pitch: 1
   Loop: 1
@@ -39719,22 +39792,22 @@ Camera:
   m_ShutterSpeed: 0.005
   m_Aperture: 16
   m_FocusDistance: 10
-  m_FocalLength: 16.9
+  m_FocalLength: 14.1
   m_BladeCount: 5
   m_Curvature: {x: 2, y: 11}
   m_BarrelClipping: 0.25
   m_Anamorphism: 0
-  m_SensorSize: {x: 36.2, y: 19.4}
-  m_LensShift: {x: 0.05, y: 0}
+  m_SensorSize: {x: 21.946, y: 16.002}
+  m_LensShift: {x: 0, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
     x: 0
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.01
-  far clip plane: 20
-  field of view: 59.708584
+  near clip plane: 0.32
+  far clip plane: 1000
+  field of view: 59.14521
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -39760,8 +39833,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2027321427}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.17549679, y: -0.45245957, z: 0.10151345, w: -0.86843324}
-  m_LocalPosition: {x: 107.025986, y: -11.7039995, z: -21.683998}
+  m_LocalRotation: {x: 0.3289751, y: 0.2247978, z: -0.0011762505, w: 0.9171913}
+  m_LocalPosition: {x: 56.026695, y: -10.900001, z: 27.79461}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -42353,3 +42426,4 @@ SceneRoots:
   - {fileID: 2069010444}
   - {fileID: 1285188673}
   - {fileID: 1453742138}
+  - {fileID: 101449682}

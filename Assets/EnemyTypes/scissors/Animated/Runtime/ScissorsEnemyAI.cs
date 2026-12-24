@@ -19,6 +19,7 @@ public sealed class ScissorsEnemyAI : ZombieAI
     [Range(0, 1)] public float scissorSnipVolume = .65f;
     private float lastMetalStep = float.NegativeInfinity;
 
+    public override bool IsAlerted => !dead && (base.IsAlerted || attacking || rememberedPosition.HasValue);
     public bool IsDead => dead;
     public bool IsAttacking => attacking;
     public int CurrentHealth => health;
@@ -137,7 +138,7 @@ public sealed class ScissorsEnemyAI : ZombieAI
             navigation == null || !navigation.enabled || !navigation.isOnNavMesh ||
             navigation.velocity.sqrMagnitude < .01f || Time.time - lastMetalStep < .12f) return;
         lastMetalStep = Time.time;
-        PlayScissorsSound(footstepClips, metallicFootstepVolume);
+        PlayScissorsSound(footstepClips, metallicFootstepVolume * .35f);
     }
 
     private void PlayScissorsSound(AudioClip[] clips, float volume)

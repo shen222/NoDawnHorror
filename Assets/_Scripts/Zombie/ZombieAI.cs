@@ -56,6 +56,7 @@ public class ZombieAI : MonoBehaviour
     [Header("Sounds")]
     public AudioSource audioSource;
     public AudioClip[] footstepClips;
+    public AudioClip signatureFootstep;
     [Min(0.01f)] public float soundMinDistance = 1.5f;
     [Min(0.02f)] public float soundMaxDistance = 18f;
 
@@ -84,11 +85,15 @@ public class ZombieAI : MonoBehaviour
     [Min(.1f)] public float bulletStaggerDuration = .4f;
     [Min(0)] public float bulletStaggerResistance = 1.2f;
     private float bulletStaggerEnds, nextBulletStagger;
+    public float LastBulletHitAt { get; private set; } = float.NegativeInfinity;
+    public virtual bool IsAlerted => CanBeShoved && (attacking || lastKnownPosition.HasValue ||
+        IsShoved || IsBulletStaggered || Time.time - LastBulletHitAt < 2f);
     public bool IsBulletStaggered => CanBeShoved && Time.time < bulletStaggerEnds;
 
     public void TakeBulletHit(int amount, bool fullyFocused)
     {
         if (amount <= 0 || !CanBeShoved) return;
+        LastBulletHitAt = Time.time;
         bool stagger = fullyFocused && !IsShoved && Time.time >= nextBulletStagger;
         float duration = Mathf.Max(.1f, bulletStaggerDuration);
         if (stagger)
@@ -359,10 +364,10 @@ public class ZombieAI : MonoBehaviour
     }
     public void PlayFootstep()
     {
-        if (audioSource == null || footstepClips == null || footstepClips.Length == 0) return;
+        if (audioSource == null || (signatureFootstep == null && (footstepClips == null || footstepClips.Length == 0))) return;
 
-        AudioClip clip = footstepClips[Random.Range(0, footstepClips.Length)];
-        audioSource.PlayOneShot(clip);
+        AudioClip clip = signatureFootstep != null ? signatureFootstep : footstepClips[Random.Range(0, footstepClips.Length)];
+        audioSource.PlayOneShot(clip, signatureFootstep != null ? .08f : .24f);
     }
 
     IEnumerator RecoverFromStun(float duration)

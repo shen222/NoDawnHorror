@@ -67,6 +67,7 @@ MonoBehaviour:
   maxHealth: 50
   audioSource: {fileID: 0}
   footstepClips: []
+  signatureFootstep: {fileID: 8300000, guid: 9658f7f981df6054293f6317f33dc549, type: 3}
   soundMinDistance: 1.5
   soundMaxDistance: 18
   bulletStaggerDuration: 0.4

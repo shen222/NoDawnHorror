@@ -27,6 +27,8 @@ public sealed class DogEnemyAI : ZombieAI
 
     public Behaviour State { get; private set; }
     public int CurrentHealth { get; private set; }
+    public override bool IsAlerted => !IsDead && (base.IsAlerted || State == Behaviour.Chasing ||
+        State == Behaviour.Biting || Time.time - lastSensed <= memoryDuration);
     public bool IsDead => State == Behaviour.Dead;
     public Vector3 HomePosition { get; private set; }
     private NavMeshAgent navigation;
@@ -35,6 +37,7 @@ public sealed class DogEnemyAI : ZombieAI
     private NavMeshPath path;
     private Vector3 rememberedPosition;
     private float stateUntil, nextBite, nextSense, lastSensed = float.NegativeInfinity;
+    private float pawTravel;
     private float nextRepath, nextFindPlayer, diedAt;
     private bool sawPlayer, heardPlayer, biteConsumed;
     private Vector3 deathPosition;
@@ -104,7 +107,20 @@ public sealed class DogEnemyAI : ZombieAI
         }
         if (!Ready || IsShoved) return;
         if ((player == null || targetHealth == null) && Time.time >= nextFindPlayer) FindPlayer();
-        if (animator != null) animator.SetFloat("Speed", navigation.velocity.magnitude, 0.12f, Time.deltaTime);
+        float speed = navigation.velocity.magnitude;
+        if (animator != null) animator.SetFloat("Speed", speed, 0.12f, Time.deltaTime);
+        if ((State == Behaviour.Roaming || State == Behaviour.Chasing) && speed > .12f)
+        {
+            pawTravel += speed * Time.deltaTime;
+            float stride = State == Behaviour.Chasing ? .95f : .65f;
+            if (pawTravel >= stride)
+            {
+                pawTravel %= stride;
+                if (audioSource != null && signatureFootstep != null)
+                    audioSource.PlayOneShot(signatureFootstep, IsAlerted ? .065f : .11f);
+            }
+        }
+        else pawTravel = 0f;
 
         if (State == Behaviour.Hurt)
         {

@@ -239,7 +239,7 @@ public class TankControls : MonoBehaviour
         if (audioSource == null || footstepClips == null || footstepClips.Length == 0) return;
 
         AudioClip clip = footstepClips[Random.Range(0, footstepClips.Length)];
-        audioSource.PlayOneShot(clip);
+        audioSource.PlayOneShot(clip, .25f);
     }
 
     private IEnumerator QuickTurnCoroutine()
