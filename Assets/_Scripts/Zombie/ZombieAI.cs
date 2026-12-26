@@ -6,6 +6,15 @@ using UnityEngine.AI;
 [RequireComponent(typeof(Collider))]
 public class ZombieAI : MonoBehaviour
 {
+    private static readonly System.Collections.Generic.List<ZombieAI> activeEnemies = new System.Collections.Generic.List<ZombieAI>();
+    internal static System.Collections.Generic.IReadOnlyList<ZombieAI> ActiveEnemies => activeEnemies;
+
+    protected virtual void OnEnable() => activeEnemies.Add(this);
+    protected virtual void OnDisable() => activeEnemies.Remove(this);
+
+    [Tooltip("Enable encounter music for a specially scored enemy. Ordinary enemies use the area ambience.")]
+    public bool useEncounterMusic;
+
     [Header("References")]
     public Transform player;
     public Animator animator; 
@@ -27,6 +36,10 @@ public class ZombieAI : MonoBehaviour
     public float attackCooldown = 1.5f;
     [Tooltip("When assigned, the attack clip opens a contact window on this animated hand.")]
     [SerializeField] private Transform strikeHand;
+    [SerializeField] private Transform leftStrikeHand;
+    [SerializeField] private AudioClip swingSound;
+    private Transform swingingHand;
+    private Vector3 previousLeftPosition, previousRightPosition;
     [SerializeField, Min(.01f)] private float strikeRadius = .18f;
 
     [Header("Wandering")]
@@ -264,7 +277,8 @@ public class ZombieAI : MonoBehaviour
         canAttack = false;
         attacking = true;
         strikeConsumed = false;
-        if (strikeHand != null) previousStrikePosition = StrikePosition;
+        if (strikeHand != null) previousRightPosition = HandPosition(strikeHand);
+        if (leftStrikeHand != null) previousLeftPosition = HandPosition(leftStrikeHand);
         StopWandering();
         agent.ResetPath();
         agent.isStopped = true;
@@ -286,25 +300,32 @@ public class ZombieAI : MonoBehaviour
     }
 
     // The girl clip opens and closes this window around the forward sweep.
-    public void OpenStrikeWindow()
+    public void OpenStrikeWindow() => BeginSwing(strikeHand, previousRightPosition);
+    public void OpenLeftStrikeWindow() => BeginSwing(leftStrikeHand, previousLeftPosition);
+
+    private void BeginSwing(Transform hand, Vector3 previous)
     {
-        if (!attacking || strikeHand == null || strikeConsumed) return;
+        if (!attacking || hand == null) return;
+        swingingHand = hand;
+        previousStrikePosition = previous;
+        strikeConsumed = false;
+        strikeClosing = false;
         strikeOpen = true;
+        if (audioSource != null && swingSound != null) audioSource.PlayOneShot(swingSound, .25f);
     }
 
     public void CloseStrikeWindow() => strikeClosing = true;
-
-    private Vector3 StrikePosition => strikeHand.position + strikeHand.up * .09f;
+    private static Vector3 HandPosition(Transform hand) => hand.position + hand.up * .09f;
 
     private void LateUpdate()
     {
         if (!attacking || strikeHand == null || Time.timeScale == 0f) return;
-        Vector3 position = StrikePosition;
-        if (!strikeOpen || strikeConsumed || !AliveTarget || targetBody == null)
-        {
-            previousStrikePosition = position;
-            return;
-        }
+        previousRightPosition = HandPosition(strikeHand);
+        if (leftStrikeHand != null) previousLeftPosition = HandPosition(leftStrikeHand);
+        if (!strikeOpen || swingingHand == null) return;
+        if (strikeClosing) strikeOpen = false;
+        Vector3 position = HandPosition(swingingHand);
+        if (strikeConsumed || !AliveTarget || targetBody == null) return;
         // Sweep between samples so a fast hand cannot pass through the player between frames.
         int count = Physics.OverlapCapsuleNonAlloc(previousStrikePosition, position, strikeRadius,
             strikeHits, 1 << targetBody.gameObject.layer, QueryTriggerInteraction.Ignore);

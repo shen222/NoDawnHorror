@@ -49,6 +49,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b8edc6763d0d9994e8e8f7127bfd8300, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  useEncounterMusic: 0
   player: {fileID: 0}
   animator: {fileID: 8591903502373253518}
   visionConeAngle: 19.8
@@ -61,6 +62,8 @@ MonoBehaviour:
   attackHitDelay: 1.57
   attackCooldown: 1.8
   strikeHand: {fileID: 5847403614766179111}
+  leftStrikeHand: {fileID: 3254090337771801270}
+  swingSound: {fileID: 8300000, guid: baaf94ff1c3520c4ea395994f6151daf, type: 3}
   strikeRadius: 0.19
   wanderRadius: 2.1
   wanderSpeed: 0.9
@@ -577,6 +580,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 4c3cb0f117b50754fae51db4458242ea, type: 3}
+--- !u!4 &3254090337771801270 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6734931530170869177, guid: 4c3cb0f117b50754fae51db4458242ea, type: 3}
+  m_PrefabInstance: {fileID: 8097350500757991183}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &5847403614766179111 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2412161367050800168, guid: 4c3cb0f117b50754fae51db4458242ea, type: 3}

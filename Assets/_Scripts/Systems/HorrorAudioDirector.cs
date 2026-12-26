@@ -52,6 +52,10 @@ public sealed class HorrorAudioDirector : MonoBehaviour
     private readonly HashSet<ZombieAI> engaged = new HashSet<ZombieAI>();
     private readonly List<AudioSource> sources = new List<AudioSource>();
     private readonly HashSet<AudioSource> pausedSources = new HashSet<AudioSource>();
+    private LoopLayer poolLayer;
+    private Bounds poolBounds;
+    private bool hasPoolBounds;
+    [Range(0, 1)] public float bloodPoolVolume = .16f;
     private LoopLayer roomLayer, proximityLayer, combatLayer, hallwayLayer;
     private AudioSource aftermathSource;
     private float scanAt, stateElapsed, lastThreatAt, hallwayHeldUntil, proximityStrength;
@@ -64,6 +68,20 @@ public sealed class HorrorAudioDirector : MonoBehaviour
         roomLayer = new LoopLayer(this, "Room tone", roomTone, 0, 0, .8f, false);
         proximityLayer = new LoopLayer(this, "Closing In", closingIn, proximityLoopStart, proximityLoopEnd, 1.5f, false);
         combatLayer = new LoopLayer(this, "Last Pulse", lastPulse, combatLoopStart, combatLoopEnd, 2.5f, false);
+        var elevator = FindFirstObjectByType<BloodPoolElevator>();
+        if (elevator != null && elevator.transform.parent != null)
+        {
+            foreach (var mesh in elevator.transform.parent.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (!mesh.name.StartsWith("Bloodpool_complex", StringComparison.OrdinalIgnoreCase)) continue;
+                if (!hasPoolBounds) poolBounds = mesh.bounds;
+                else poolBounds.Encapsulate(mesh.bounds);
+                hasPoolBounds = true;
+            }
+            poolBounds.Expand(1f);
+        }
+        if (hasPoolBounds)
+            poolLayer = new LoopLayer(this, "Blood Pool air", Resources.Load<AudioClip>("AreaAudio/BloodPoolAmbience"), 0, 0, 2f, true);
         AudioClip hallway = hallwayVersion == HallwayVersion.RustedStrings ? hallwayRustedStrings : hallwayExtended;
         hallwayLayer = new LoopLayer(this, "Final hallway", hallway, 0, 0, 3f, true);
         aftermathSource = MakeSource("Still Air", stillAir);
@@ -97,7 +115,9 @@ public sealed class HorrorAudioDirector : MonoBehaviour
         float duck = StoryCameraDirector.IsPlaying || DialogueSystem.BlocksPlayer ? .55f : 1f;
         float gain = masterVolume * duck;
         bool peaceful = CurrentState == AudioState.Exploration;
-        roomLayer.Tick(dt, peaceful && !InFinalHallway ? roomToneVolume * gain : 0, 1.6f);
+        bool insidePool = hasPoolBounds && player != null && poolBounds.Contains(player.transform.position);
+        poolLayer?.Tick(dt, peaceful && insidePool && !InFinalHallway ? bloodPoolVolume * gain : 0, 1.6f);
+        roomLayer.Tick(dt, peaceful && !insidePool && !InFinalHallway ? roomToneVolume * gain : 0, 1.6f);
         hallwayLayer.Tick(dt, peaceful && InFinalHallway ? hallwayVolume * gain : 0, 1.6f);
         proximityLayer.Tick(dt, CurrentState == AudioState.Proximity ?
             proximityVolume * Mathf.Lerp(.25f, 1f, proximityStrength) * gain : 0, 1f);
@@ -123,9 +143,11 @@ public sealed class HorrorAudioDirector : MonoBehaviour
 
         float nearest = float.PositiveInfinity;
         int threats = 0;
-        foreach (var enemy in FindObjectsByType<ZombieAI>(FindObjectsSortMode.None))
+        var enemies = ZombieAI.ActiveEnemies;
+        for (int i = 0; i < enemies.Count; i++)
         {
-            if (!enemy.isActiveAndEnabled || !enemy.CanBeShoved) continue;
+            var enemy = enemies[i];
+            if (!enemy.useEncounterMusic || !enemy.isActiveAndEnabled || !enemy.CanBeShoved) continue;
             Vector3 offset = enemy.transform.position - player.transform.position;
             if (Mathf.Abs(offset.y) > maximumFloorDifference) continue;
             offset.y = 0;
@@ -219,6 +241,12 @@ public sealed class HorrorAudioDirector : MonoBehaviour
     private void OnDisable()
     {
         foreach (var source in sources) if (source != null) source.Stop();
+        engaged.Clear();
+        NearbyThreatCount = 0;
+        scanAt = 0;
+        stateElapsed = 0;
+        CurrentState = AudioState.Exploration;
+        poolLayer?.Reset();
         roomLayer?.Reset(); proximityLayer?.Reset(); combatLayer?.Reset(); hallwayLayer?.Reset();
         pausedSources.Clear();
         paused = false;

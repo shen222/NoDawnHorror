@@ -496,3 +496,39 @@ Added `Portfolio/NO_DAWN_CareerMap_JP.md`, a short Japanese description of the s
 - Added Assets/Audio/DogPaw.wav and a positional source on DogEnemy.prefab. DogEnemyAI.cs spaces paw contacts by distance travelled during roaming and pursuit, with lower playback gain while alerted (0.065 versus 0.11).
 - Replaced Assets/Audio/GirlHeel.wav with a new heel-tip recording, filtered out low frequencies and lowered signature footstep gain in ZombieAI.cs from 0.24 to 0.08.
 - Unity verified the saved dog prefab audio links and all four girl placements using the revised clip. In-game cadence and perceived loudness during a fight were not auditioned.
+
+## 2026-12-26 — Combat audio recovery and enemy tracking
+
+- HorrorAudioDirector.cs scans the enemies registered by ZombieAI.cs on activation. DogEnemyAI.cs retains its bite cleanup and unregisters on disable. Reset the director's encounter state on disable so stopping it during aftermath cannot leave it waiting silently for that track to finish after reactivation.
+- MainGame compiled. Four active enemies matched the scene query before and after disabling and re-enabling a girl. Re-enabling the director during aftermath correctly recovered to proximity. The Editor benchmark measured 14.08 ms for 1,000 old lookups versus 0.07 ms for 1,000 iterations over the active list. This measures lookup cost only. At frame 4,564 the live Console had zero errors and warnings. A full campaign playthrough and standalone performance were not tested.
+
+## 2026-12-26 — Area ambience during normal fights and Blood Pool sound design
+
+- ZombieAI.cs and HorrorAudioDirector.cs now reserve encounter cues for explicitly scored enemies. Ordinary enemies leave the area's ambience running through approach, attack and defeat. Added Assets/Resources/AreaAudio/BloodPoolAmbience.wav, a 36-second original industrial ambience with a crossfade at the Blood Pool map bounds. Final Hallway retains its own cue. Updated AUDIO_IMPLEMENTATION.md.
+- Unity compiled the changes. In a controlled MainGame Play-mode test, an alerted girl one metre away inside the detected Blood Pool bounds left the director in Exploration. The Blood Pool source started alongside the fading room tone. The complete map boundary and subjective balance were not playtested.
+
+## 2026-12-26 — Balance Blood Pool ambience against nearby enemy steps
+
+- Set the Blood Pool ambience gain in Assets/Scenes/Prototyping/MainGame.unity to 0.025, down from 0.16. In a controlled MainGame stereo listener test, placed girl and dog prefabs one metre to either side and triggered their footstep cues at gameplay gains. Isolated peaks were -83.95 dBFS (heel) and -67.84 dBFS (paw). Ambience peaked at -77.50 dBFS before and -87.43 dBFS during the fade to the quieter setting; the combined mix peaked at -67.58 dBFS. Verified through listener metering; subjective playback on speakers and a free-roaming chase were not tested.
+
+## 2026-12-26 — Girl enemy two-swipe contact and attack sound
+
+- Added a left-hand contact window at 0.94–1.36 seconds in Attack.anim and retained the later right-hand window. ZombieAI.cs now sweeps the active hand and consumes contact once per swing. Assigned the left hand and a new positional GirlSwing.wav sound on PS1_Zombie.prefab. Each swing plays its cue when the window opens, including on a miss.
+- A controlled MainGame Play-mode test advanced the actual attack animation against the player collider. At 0.85 m, 1.0 m and 0.85 m, the two swings each dealt 10 damage. At 3 m both missed. The attack clip reference was verified; subjective audio balance was not tested.
+
+## 2026-12-26 — Darker girl attack swipe
+
+- Reworked Assets/Audio/GirlSwing.wav with softer highs and a lower, saturated rasp derived from the existing swipe. Duration remains 0.7 seconds and measured RMS is 0.63 dB lower. Unity reimported the clip and verified the girl prefab references it. In-game listening balance was not auditioned.
+
+## 2026-12-26 — Restore previous girl swipe
+
+- Restored Assets/Audio/GirlSwing.wav from its original recording and verified identical file hashes. The gritty edit is a preview outside the Unity project.
+
+## 2026-12-26 — Death, pause and options screens
+
+- Added Assets/_Scripts/Menu/NoDawnMenuScreen.cs with Japanese menu text, dimmed in-game scenery, rust-red selection, keyboard and mouse navigation, volume adjustment and fullscreen selection using existing saved preferences. SurvivalHUD.cs routes pause, resume, options, retry and return to title. GunMenu.cs opens the shared options screen from its shootable Settings target.
+- Controlled Editor Play-mode checks covered pause, options, back, resume, lethal damage, retry restoring the player, opening title options and restoring the three shootable targets. Captured all three screens. Standalone fullscreen switching and physical keyboard/mouse navigation were not independently tested.
+
+## 2026-12-26 — Reframe the menus around the supplied visual references
+
+- Updated Assets/_Scripts/Menu/NoDawnMenuScreen.cs with full-scene grain and edge shading, centered death and pause choices, outlined selection, a separate bottom control strip and a two-column options layout with a ten-segment volume meter. Verified the revised screens with the MainGame menu flow in Play mode and captured all three.

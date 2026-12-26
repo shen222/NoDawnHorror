@@ -43,6 +43,8 @@ public sealed class GunMenu : MonoBehaviour
     private CursorLockMode previousCursorLock;
     private Coroutine transition;
     private MenuShotFeedback shotFeedback;
+    private NoDawnMenuScreen optionsScreen;
+    private int returnedAt = -1;
     public IReadOnlyList<ShootableMenuTarget> Targets => targets;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -108,6 +110,7 @@ public sealed class GunMenu : MonoBehaviour
         targetsRoot = new GameObject("Shootable Targets").transform;
         targetsRoot.SetParent(transform, false);
         BuildOverlay();
+        optionsScreen = NoDawnMenuScreen.Create(transform);
         BuildTargets(false);
         CreateLaser();
         shotFeedback = gameObject.AddComponent<MenuShotFeedback>();
@@ -126,7 +129,7 @@ public sealed class GunMenu : MonoBehaviour
 
     private void Update()
     {
-        if (View == null || !Application.isFocused) return;
+        if (View == null || SettingsOpen || returnedAt == Time.frameCount || !Application.isFocused) return;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = false;
         var ray = View.ScreenPointToRay(Input.mousePosition);
@@ -140,8 +143,7 @@ public sealed class GunMenu : MonoBehaviour
         }
         if (!IsTransitioning && Input.GetMouseButtonDown(0) && Time.time >= nextShot)
             Shoot();
-        if (SettingsOpen && !IsTransitioning && Input.GetKeyDown(KeyCode.Escape))
-            BuildTargets(false);
+
     }
 
     private void LateUpdate()
@@ -160,7 +162,7 @@ public sealed class GunMenu : MonoBehaviour
 
     public bool Shoot()
     {
-        if (IsTransitioning || View == null || Time.time < nextShot) return false;
+        if (SettingsOpen || IsTransitioning || View == null || Time.time < nextShot) return false;
         nextShot = Time.time + .65f;
         Vector3 muzzle = firePoint != null ? firePoint.position : menuCharacter.position + Vector3.up * 1.2f;
         Vector3 direction = (aimPoint - muzzle).normalized;
@@ -261,21 +263,25 @@ public sealed class GunMenu : MonoBehaviour
         targets.Clear();
         SettingsOpen = settings;
         IsTransitioning = false;
-        settingsHeading.text = settings ? "Settings" : "";
-        if (!settings)
+        settingsHeading.text = "";
+        reticle.gameObject.SetActive(!settings);
+        hint.gameObject.SetActive(!settings);
+        if (settings)
         {
-            Target("Play", MenuAction.Play, .67f);
-            Target("Settings", MenuAction.Settings, .5f);
-            Target("Quit", MenuAction.Quit, .33f);
+            optionsScreen.Show(NoDawnMenuScreen.Page.Options, CloseOptions, null, null, null);
+            return;
         }
-        else
-        {
-            Target("Volume −", MenuAction.VolumeDown, .70f);
-            Target("Volume +", MenuAction.VolumeUp, .56f);
-            Target(Screen.fullScreen ? "Fullscreen: On" : "Fullscreen: Off", MenuAction.Fullscreen, .42f);
-            Target("Back", MenuAction.Back, .28f);
-        }
-        hint.text = settings ? "Left-click to shoot   ·   Volume " + Mathf.RoundToInt(AudioListener.volume * 100) + "%" : "Left-click to shoot";
+        Target("Play", MenuAction.Play, .67f);
+        Target("Settings", MenuAction.Settings, .5f);
+        Target("Quit", MenuAction.Quit, .33f);
+        hint.text = "Left-click to shoot";
+    }
+
+    private void CloseOptions()
+    {
+        returnedAt = Time.frameCount;
+        optionsScreen.Hide();
+        BuildTargets(false);
     }
 
     private void Target(string title, MenuAction action, float y)

@@ -3,8 +3,9 @@
 MainGame uses **Adaptive Horror Audio** in the Hierarchy. Select it to adjust the overall and individual track volumes. The starting mix is deliberately quiet so footsteps, attacks and gunfire remain audible; final listening balance still needs a gameplay review on your speakers/headphones.
 
 - Exploration uses an eight-second room-tone excerpt from the uploaded Still Air recording (24–32 seconds).
-- A living enemy within 16 metres on the same floor brings in Closing In. An alerted enemy within 14 metres starts Last Pulse; an engaged enemy remains relevant out to 22 metres.
-- Combat continues while another engaged enemy survives. Defeating the last engaged enemy plays the standalone 36-second Still Air track, then returns to exploration. Escaping a living enemy instead fades out combat after a three-second grace period. A fresh threat interrupts the aftermath.
+- Blood Pool crossfades from ordinary room tone to a 36-second industrial ambience within the map bounds. The Final Hallway cue takes precedence in its own zones. Ordinary enemies keep the current area ambience throughout an encounter.
+- For enemies explicitly marked Use Encounter Music, a living enemy within 16 metres on the same floor brings in Closing In. An alerted enemy within 14 metres starts Last Pulse; an engaged enemy remains relevant out to 22 metres.
+- For these scored encounters, combat continues while another engaged enemy survives. Defeating the last engaged enemy plays the standalone 36-second Still Air track, then returns to exploration. Escaping a living enemy instead fades out combat after a three-second grace period. A fresh threat interrupts the aftermath.
 - The three existing Last Hallway camera zones use Rusted Strings by default. Set **Hallway Version** to **Extended** before entering Play mode to use the other supplied version. Hallway playback resumes after a fight and continues across camera changes.
 - Pausing the game pauses these sources. Dialogue/cutscenes soften the mix. Player death fades it out.
 

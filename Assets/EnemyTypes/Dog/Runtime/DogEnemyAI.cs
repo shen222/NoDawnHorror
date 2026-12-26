@@ -293,8 +293,9 @@ public sealed class DogEnemyAI : ZombieAI
         if (navigation != null) navigation.updateRotation = previousUpdateRotation;
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         if (State == Behaviour.Biting)
         {
             EndJump();

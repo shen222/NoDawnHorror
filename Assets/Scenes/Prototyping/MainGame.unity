@@ -1576,6 +1576,7 @@ MonoBehaviour:
   proximityLoopEnd: 28.5
   combatLoopStart: 16
   combatLoopEnd: 135
+  bloodPoolVolume: 0.025
 --- !u!4 &101449682
 Transform:
   m_ObjectHideFlags: 0
@@ -12870,19 +12871,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4206209038526792406, guid: 9576012b0f0d96b4f931f2cf574633e4, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 94.08
+      value: 62.9
       objectReference: {fileID: 0}
     - target: {fileID: 4206209038526792406, guid: 9576012b0f0d96b4f931f2cf574633e4, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.083233334
+      value: 0.08323336
       objectReference: {fileID: 0}
     - target: {fileID: 4206209038526792406, guid: 9576012b0f0d96b4f931f2cf574633e4, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 142.76
+      value: 134.09
       objectReference: {fileID: 0}
     - target: {fileID: 4206209038526792406, guid: 9576012b0f0d96b4f931f2cf574633e4, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0.713169
+      value: 0.03956314
       objectReference: {fileID: 0}
     - target: {fileID: 4206209038526792406, guid: 9576012b0f0d96b4f931f2cf574633e4, type: 3}
       propertyPath: m_LocalRotation.x
@@ -12890,7 +12891,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4206209038526792406, guid: 9576012b0f0d96b4f931f2cf574633e4, type: 3}
       propertyPath: m_LocalRotation.y
-      value: -0.70099217
+      value: -0.9992171
       objectReference: {fileID: 0}
     - target: {fileID: 4206209038526792406, guid: 9576012b0f0d96b4f931f2cf574633e4, type: 3}
       propertyPath: m_LocalRotation.z
@@ -12902,7 +12903,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4206209038526792406, guid: 9576012b0f0d96b4f931f2cf574633e4, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: -89.013
+      value: -175.465
       objectReference: {fileID: 0}
     - target: {fileID: 4206209038526792406, guid: 9576012b0f0d96b4f931f2cf574633e4, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
@@ -39792,22 +39793,22 @@ Camera:
   m_ShutterSpeed: 0.005
   m_Aperture: 16
   m_FocusDistance: 10
-  m_FocalLength: 14.1
+  m_FocalLength: 16.9
   m_BladeCount: 5
   m_Curvature: {x: 2, y: 11}
   m_BarrelClipping: 0.25
   m_Anamorphism: 0
-  m_SensorSize: {x: 21.946, y: 16.002}
-  m_LensShift: {x: 0, y: 0}
+  m_SensorSize: {x: 36.2, y: 19.4}
+  m_LensShift: {x: 0.05, y: 0}
   m_NormalizedViewPortRect:
     serializedVersion: 2
     x: 0
     y: 0
     width: 1
     height: 1
-  near clip plane: 0.32
-  far clip plane: 1000
-  field of view: 59.14521
+  near clip plane: 0.01
+  far clip plane: 20
+  field of view: 59.708584
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -39833,8 +39834,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2027321427}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.3289751, y: 0.2247978, z: -0.0011762505, w: 0.9171913}
-  m_LocalPosition: {x: 56.026695, y: -10.900001, z: 27.79461}
+  m_LocalRotation: {x: -0.17549679, y: -0.45245957, z: 0.10151345, w: -0.86843324}
+  m_LocalPosition: {x: 107.025986, y: -11.7039995, z: -21.683998}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
