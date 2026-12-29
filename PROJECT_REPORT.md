@@ -563,3 +563,8 @@ Added `Portfolio/NO_DAWN_CareerMap_JP.md`, a short Japanese description of the s
 
 - MainGame.unity now has an editable Final Hallway Close Button on the far-side wall, using the original garage control's plate and button materials. HallwayShutterButton.cs lowers Rollup_door_SM2 over 5.8 seconds with the machinery cue and pauses if the player is in the shutter's path.
 - Verified the panel exists in Edit mode and can be pressed from the far side in Play mode. Measured the shutter lowering to the sill at Y -21.05 and checked that its collider blocks the passage.
+
+## 2026-12-29 — Quieter player steps and Distant Current as the main theme
+
+- Kept the existing concrete and grass recordings and reduced the player's footstep gain in TankControls.cs from 0.20 to 0.08. HorrorAudioDirector.cs plays Distant Current during regular exploration, at a quieter setting in Blood Pool and the final hallway. Rusted Strings takes over at door2_SM3 and gives way to Distant Current in the final hallway. Blood Pool's ambience still plays underneath in its normal areas.
+- Confirmed the grass and concrete WAV files were unchanged. Unity compiled and a controlled MainGame Play-mode check confirmed Distant Current at the start, Rusted Strings on the door opening, and Distant Current in the final hallway. Final loudness was not auditioned.

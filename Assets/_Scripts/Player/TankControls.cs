@@ -252,7 +252,7 @@ public class TankControls : MonoBehaviour
             footstepSource.playOnAwake = false;
             footstepSource.spatialBlend = 0f;
         }
-        footstepSource.PlayOneShot(clip, .20f);
+        footstepSource.PlayOneShot(clip, .08f);
     }
 
     private IEnumerator QuickTurnCoroutine()

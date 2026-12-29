@@ -27,6 +27,8 @@ public sealed class HorrorAudioDirector : MonoBehaviour
     [Range(0, 1)] public float combatVolume = .26f;
     [Range(0, 1)] public float aftermathVolume = .18f;
     [Range(0, 1)] public float hallwayVolume = .25f;
+    [Range(0, 1)] public float explorationMusicVolume = .10f;
+    [Range(0, 1)] public float bloodPoolMusicVolume = .035f;
 
     [Header("Threat detection")]
     [Min(1)] public float proximityDistance = 16f;
@@ -56,7 +58,8 @@ public sealed class HorrorAudioDirector : MonoBehaviour
     private Bounds poolBounds;
     private bool hasPoolBounds;
     [Range(0, 1)] public float bloodPoolVolume = .16f;
-    private LoopLayer roomLayer, proximityLayer, combatLayer, hallwayLayer;
+    private LoopLayer explorationLayer, proximityLayer, combatLayer;
+    private bool hasMainTheme;
     private AudioSource aftermathSource;
     private LoopLayer doorCueLayer;
     private OpenableDoor cueDoor;
@@ -68,7 +71,10 @@ public sealed class HorrorAudioDirector : MonoBehaviour
     {
         if (player == null) player = FindFirstObjectByType<TankControls>();
         health = player != null ? player.GetComponent<HealthManager>() : null;
-        roomLayer = new LoopLayer(this, "Room tone", roomTone, 0, 0, .8f, false);
+        AudioClip mainTheme = Resources.Load<AudioClip>("AreaAudio/FinalHallway_DistantCurrent");
+        hasMainTheme = mainTheme != null;
+        explorationLayer = new LoopLayer(this, "Distant Current", hasMainTheme ? mainTheme : roomTone,
+            0, 0, hasMainTheme ? 3f : .8f, true);
         proximityLayer = new LoopLayer(this, "Closing In", closingIn, proximityLoopStart, proximityLoopEnd, 1.5f, false);
         combatLayer = new LoopLayer(this, "Last Pulse", lastPulse, combatLoopStart, combatLoopEnd, 2.5f, false);
         var elevator = FindFirstObjectByType<BloodPoolElevator>();
@@ -87,8 +93,6 @@ public sealed class HorrorAudioDirector : MonoBehaviour
             poolLayer = new LoopLayer(this, "Blood Pool air", Resources.Load<AudioClip>("AreaAudio/BloodPoolAmbience"), 0, 0, 2f, true);
         AudioClip doorCue = hallwayVersion == HallwayVersion.RustedStrings ? hallwayRustedStrings : hallwayExtended;
         doorCueLayer = new LoopLayer(this, "Door 2 SM3 score", doorCue, 0, 0, 3f, true);
-        AudioClip hallway = Resources.Load<AudioClip>("AreaAudio/FinalHallway_DistantCurrent");
-        hallwayLayer = new LoopLayer(this, "Final hallway", hallway, 0, 0, 3f, true);
         foreach (var openable in FindObjectsByType<OpenableDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None))
         {
             if (openable.gameObject.scene != gameObject.scene ||
@@ -130,11 +134,13 @@ public sealed class HorrorAudioDirector : MonoBehaviour
         float gain = masterVolume * duck;
         bool peaceful = CurrentState == AudioState.Exploration;
         bool insidePool = hasPoolBounds && player != null && poolBounds.Contains(player.transform.position);
-        bool useAreaBed = peaceful && !InFinalHallway && !doorCueActive;
-        poolLayer?.Tick(dt, useAreaBed && insidePool ? bloodPoolVolume * gain : 0, 1.6f);
-        roomLayer.Tick(dt, useAreaBed && !insidePool ? roomToneVolume * gain : 0, 1.6f);
+        bool useAreaBed = peaceful && !doorCueActive;
+        poolLayer?.Tick(dt, useAreaBed && insidePool && !InFinalHallway ? bloodPoolVolume * gain : 0, 1.6f);
+        float explorationVolume = hasMainTheme
+            ? (insidePool || InFinalHallway ? bloodPoolMusicVolume : explorationMusicVolume)
+            : (insidePool ? 0 : roomToneVolume);
+        explorationLayer.Tick(dt, useAreaBed ? explorationVolume * gain : 0, 1.6f);
         doorCueLayer.Tick(dt, peaceful && doorCueActive ? hallwayVolume * gain : 0, 1.6f);
-        hallwayLayer.Tick(dt, peaceful && InFinalHallway ? hallwayVolume * gain * .70f : 0, 1.6f);
         proximityLayer.Tick(dt, CurrentState == AudioState.Proximity ?
             proximityVolume * Mathf.Lerp(.25f, 1f, proximityStrength) * gain : 0, 1f);
         combatLayer.Tick(dt, CurrentState == AudioState.Combat ? combatVolume * gain : 0,
@@ -276,7 +282,7 @@ public sealed class HorrorAudioDirector : MonoBehaviour
         CurrentState = AudioState.Exploration;
         doorCueLayer?.Reset();
         poolLayer?.Reset();
-        roomLayer?.Reset(); proximityLayer?.Reset(); combatLayer?.Reset(); hallwayLayer?.Reset();
+        explorationLayer?.Reset(); proximityLayer?.Reset(); combatLayer?.Reset();
         pausedSources.Clear();
         paused = false;
     }
