@@ -532,3 +532,34 @@ Added `Portfolio/NO_DAWN_CareerMap_JP.md`, a short Japanese description of the s
 ## 2026-12-26 — Reframe the menus around the supplied visual references
 
 - Updated Assets/_Scripts/Menu/NoDawnMenuScreen.cs with full-scene grain and edge shading, centered death and pause choices, outlined selection, a separate bottom control strip and a two-column options layout with a ten-segment volume meter. Verified the revised screens with the MainGame menu flow in Play mode and captured all three.
+
+## 2026-12-29 — Add an offscreen scare at the Blood Pool shutter
+
+- GarageDoorPanel.cs now plays one positional heel click beyond the door once the shutter is fully raised. The existing fixed shot holds briefly before returning control. MainGame.unity links Assets/Audio/GarageHeelCue.wav, derived from the girl's existing heel recording.
+- Verified the clip's PCM data and matching scene reference, and checked the script and scene diff for whitespace errors. Unity was closed, so the shot and mix have not been verified in Play mode.
+
+## 2026-12-29 — Player footsteps change with the ground
+
+- Added grass, concrete and metal recordings under Assets/Resources/Footsteps. TankControls.cs uses PlayerFootstepSurfaces.cs to sample the ground on each existing player footstep event. Terrain, named or painted surfaces and Blood Pool geometry select the new sounds, with the previous footstep as a fallback when there is no valid floor hit or clip. Playback uses the existing 0.25 gain.
+- All three WAVs decoded as 0.6-second PCM clips with matched 80 ms RMS levels. Unity batch compilation succeeded for the new code, including the garage cue. The outdoor surface transitions, metal floors and garage cue still need in-game listening verification.
+
+## 2026-12-29 — Restore outdoor footsteps and add Blood Pool machinery sounds
+
+- TankControls.cs now plays the player’s grass, concrete and metal steps through a dedicated source at 0.20 gain. MainGame’s shared player source previously reduced footsteps to 0.025 effective gain before master volume.
+- Added quiet shutter, elevator gate and motor recordings in Assets/Resources/AreaAudio. Reused a short detail from BloodPoolAmbience.wav as a positional cue on the lower landing. MechanismAudio.cs configures distance falloff. GarageDoorPanel.cs follows the shutter motion, OpenableDoor.cs plays a soft hinge cue on movement, and BloodPoolElevator.cs plays gate opening and closing, fades its travel loop, and plays the gate again at arrival.
+- Unity compiled. A controlled MainGame Play-mode test verified each surface selected and played its clip, shutter playback and cancellation, elevator opening/closing/travel/arrival cues, and lower landing pipe playback. Full route and subjective listening balance were not tested. Returned Unity to Edit mode.
+
+## 2026-12-29 — Move Rusted Strings to door2_SM3
+
+- OpenableDoor.cs signals when a door finishes opening. HorrorAudioDirector.cs starts the existing Rusted Strings cue when door2_SM3 opens, then crossfades into the new original Distant Current cue in the final hallway. The new 42-second track is Assets/Resources/AreaAudio/FinalHallway_DistantCurrent.wav and plays at 70% of the previous hallway gain.
+- Verified compilation and the open-door and hallway transitions in a controlled MainGame Play-mode check. Both exact clip names and playback starts were verified. Returned Unity to Edit mode. Full route listening and loudness were not verified.
+
+## 2026-12-29 — Add the final hallway shutter button
+
+- HallwayShutterButton.cs builds an illuminated red control on the far side of Rollup_door_SM2. PlayerItemInteraction.cs offers a single E press after crossing. The shutter lowers with its existing solid collider and machinery sound while movement remains available. It waits if the player steps into its path. No chase or enemy changes.
+- Verified in MainGame Play mode that the hallway side cannot operate the button, the far side can, and the collider lowers from Y -19.03 to Y -21.05 and blocks a ray through the opening. The floor mount and red indicator were added after that functional check.
+
+## 2026-12-29 — Slow the last shutter and mount its button on the wall
+
+- MainGame.unity now has an editable Final Hallway Close Button on the far-side wall, using the original garage control's plate and button materials. HallwayShutterButton.cs lowers Rollup_door_SM2 over 5.8 seconds with the machinery cue and pauses if the player is in the shutter's path.
+- Verified the panel exists in Edit mode and can be pressed from the far side in Play mode. Measured the shutter lowering to the sill at Y -21.05 and checked that its collider blocks the passage.

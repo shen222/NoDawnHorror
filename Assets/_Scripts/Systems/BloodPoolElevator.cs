@@ -49,11 +49,20 @@ public sealed class BloodPoolElevator : MonoBehaviour
     private CharacterController riderController;
     private Vector3 depart;
     private bool ready;
+    private AudioSource mechanism, pipe;
+    private AudioClip gateSound, motorSound, pipeSound;
+    private TankControls listenerTarget;
+    private float nextPipe;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetRegistry() => Active.Clear();
     private void OnEnable() => Active.Add(this);
-    private void OnDisable() => Active.Remove(this);
+    private void OnDisable()
+    {
+        Active.Remove(this);
+        if (mechanism != null) mechanism.Stop();
+        if (pipe != null) pipe.Stop();
+    }
 
     private void Awake()
     {
@@ -66,6 +75,12 @@ public sealed class BloodPoolElevator : MonoBehaviour
         foreach (var stop in landings) stop.gate.Bind();
         cabinGate.Bind();
         car.position = landings[0].dock.position;
+        gateSound = Resources.Load<AudioClip>("AreaAudio/Gate");
+        motorSound = Resources.Load<AudioClip>("AreaAudio/LiftMotor");
+        pipeSound = Resources.Load<AudioClip>("AreaAudio/PipeSettle");
+        mechanism = MechanismAudio.Create(car, "Cage mechanism", car.position + Vector3.up, 12f);
+        pipe = MechanismAudio.Create(transform, "Lower landing pipe", landings[1].callPoint.position + Vector3.up, 10f);
+        nextPipe = Time.time + 8f;
         ApplyGates();
     }
 
@@ -112,13 +127,13 @@ public sealed class BloodPoolElevator : MonoBehaviour
             rider = player;
             riderController = player.GetComponent<CharacterController>();
             destination = 1 - CurrentFloor;
-            State = Phase.Closing;
+            SetPhase(Phase.Closing);
         }
-        else if (floor == CurrentFloor) State = Phase.Opening;
+        else if (floor == CurrentFloor) SetPhase(Phase.Opening);
         else
         {
             destination = floor;
-            if (State == Phase.Open) State = Phase.Closing;
+            if (State == Phase.Open) SetPhase(Phase.Closing);
             else BeginTravel();
         }
         return true;
@@ -129,7 +144,7 @@ public sealed class BloodPoolElevator : MonoBehaviour
         depart = car.position;
         CurrentFloor = -1;
         progress = 0;
-        State = Phase.Travelling;
+        SetPhase(Phase.Travelling);
         ApplyGates();
     }
 
@@ -148,18 +163,19 @@ public sealed class BloodPoolElevator : MonoBehaviour
     private void Update()
     {
         if (!ready || Time.deltaTime <= 0) return;
+        TickPipe();
         if (State == Phase.Opening)
         {
             gateAmount = Mathf.MoveTowards(gateAmount, 1f, Time.deltaTime / gateSeconds);
             ApplyGates();
-            if (gateAmount >= 1f) { State = Phase.Open; requestingPlayer = null; }
+            if (gateAmount >= 1f) { SetPhase(Phase.Open); requestingPlayer = null; }
         }
         else if (State == Phase.Closing)
         {
             if (AtThreshold() || (rider != null && !IsInside(rider)))
             {
                 rider = null; riderController = null; requestingPlayer = null;
-                State = Phase.Opening;
+                SetPhase(Phase.Opening);
                 return;
             }
             gateAmount = Mathf.MoveTowards(gateAmount, 0f, Time.deltaTime / gateSeconds);
@@ -169,6 +185,8 @@ public sealed class BloodPoolElevator : MonoBehaviour
         else if (State == Phase.Travelling)
         {
             progress = Mathf.Min(1f, progress + Time.deltaTime / travelSeconds);
+            if (mechanism != null)
+                mechanism.volume = .62f * Mathf.Clamp01(Mathf.Min(progress, 1f - progress) * 9f);
             Vector3 old = car.position;
             car.position = Vector3.Lerp(depart, landings[destination].dock.position, Mathf.SmoothStep(0f, 1f, progress));
             if (rider != null && riderController != null && riderController.enabled)
@@ -182,10 +200,40 @@ public sealed class BloodPoolElevator : MonoBehaviour
             {
                 CurrentFloor = destination;
                 rider = null; riderController = null;
-                State = Phase.Opening;
+                SetPhase(Phase.Opening);
                 ApplyGates();
             }
         }
+    }
+
+    private void SetPhase(Phase phase)
+    {
+        if (State == phase) return;
+        State = phase;
+        switch (phase)
+        {
+            case Phase.Opening:
+            case Phase.Closing:
+                MechanismAudio.Play(mechanism, gateSound, phase == Phase.Opening ? .72f : .58f, gateSeconds);
+                break;
+            case Phase.Travelling:
+                MechanismAudio.Play(mechanism, motorSound, .04f, loop: true);
+                break;
+        }
+    }
+
+    private void TickPipe()
+    {
+        if (pipeSound == null || Time.time < nextPipe) return;
+        if (listenerTarget == null) listenerTarget = FindFirstObjectByType<TankControls>();
+        if (listenerTarget == null ||
+            (listenerTarget.transform.position - pipe.transform.position).sqrMagnitude > 100f)
+        {
+            nextPipe = Time.time + 2f;
+            return;
+        }
+        MechanismAudio.Play(pipe, pipeSound, .7f);
+        nextPipe = Time.time + Random.Range(16f, 30f);
     }
 
     private void ApplyGates()

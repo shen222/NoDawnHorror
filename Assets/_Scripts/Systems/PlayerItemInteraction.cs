@@ -85,6 +85,7 @@ public sealed class PlayerItemInteraction : MonoBehaviour
         GarageDoorPanel panelTarget = null;
         LadderTransition ladderTarget = null;
         BloodPoolElevator elevator = null;
+        HallwayShutterButton shutterButton = null;
         string elevatorPrompt = "";
         if (target == null && CanInteract && Time.timeScale > 0 && !ConsumedInput &&
             (DialogueSystem.ActiveSystem == null || !DialogueSystem.ActiveSystem.IsPlaying))
@@ -102,9 +103,12 @@ public sealed class PlayerItemInteraction : MonoBehaviour
             foreach (var candidate in LadderTransition.Active)
                 if (candidate != null && candidate.TryGetDistance(player, out float distance) && distance < nearest)
                 { nearest = distance; ladderTarget = candidate; }
+            foreach (var candidate in HallwayShutterButton.Active)
+                if (candidate != null && candidate.TryGetDistance(player, out float distance) && distance < nearest)
+                { nearest = distance; shutterButton = candidate; }
         }
-        prompt.text = ladderTarget != null ? "E  はしごを調べる" : panelTarget != null ? "E  ボタンを調べる" : target != null ? "E  調べる" : elevator != null ? elevatorPrompt : door != null ? door.Prompt : "";
-        if (Input.GetKeyDown(KeyCode.E) && (ladderTarget != null ? TryOpen(ladderTarget) : panelTarget != null ? TryOpen(panelTarget) : elevator != null ? elevator.TryUse(player) : door != null && door.TryUse(player)))
+        prompt.text = shutterButton != null ? "E  シャッターを閉める" : ladderTarget != null ? "E  はしごを調べる" : panelTarget != null ? "E  ボタンを調べる" : target != null ? "E  調べる" : elevator != null ? elevatorPrompt : door != null ? door.Prompt : "";
+        if (Input.GetKeyDown(KeyCode.E) && (shutterButton != null ? shutterButton.TryClose(player) : ladderTarget != null ? TryOpen(ladderTarget) : panelTarget != null ? TryOpen(panelTarget) : elevator != null ? elevator.TryUse(player) : door != null && door.TryUse(player)))
             inputFrame = Time.frameCount;
         if (target != null && Input.GetKeyDown(KeyCode.E)) TryOpen(target);
     }

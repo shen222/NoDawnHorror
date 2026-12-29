@@ -18,6 +18,8 @@ public sealed class OpenableDoor : MonoBehaviour
     [Tooltip("The solid box on the moving door leaf. It follows the door as it swings.")]
     public BoxCollider leafCollider;
 
+    public event System.Action FullyOpened;
+
     public bool IsOpen => Mathf.Abs(currentAngle) > 1f && Mathf.Approximately(currentAngle, targetAngle);
     public bool IsMoving => !Mathf.Approximately(currentAngle, targetAngle);
     internal string Prompt => Mathf.Abs(targetAngle) > 1f ? "E  閉める" : "E  開ける";
@@ -26,6 +28,8 @@ public sealed class OpenableDoor : MonoBehaviour
     private Quaternion closedRotation;
     private float currentAngle, targetAngle;
     private bool initialized;
+    private AudioSource doorAudio;
+    private bool soundPending;
     private readonly Collider[] nearbyActors = new Collider[16];
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -78,6 +82,7 @@ public sealed class OpenableDoor : MonoBehaviour
                     targetAngle = -openAngle;
             }
         }
+        soundPending = true;
         return true;
     }
 
@@ -98,7 +103,15 @@ public sealed class OpenableDoor : MonoBehaviour
             transform.localRotation = oldRotation;
             return;
         }
+        if (soundPending)
+        {
+            soundPending = false;
+            if (doorAudio == null)
+                doorAudio = MechanismAudio.Create(transform, "Door hinge", WorldPoint(hingeInParent) + Vector3.up, 9f);
+            MechanismAudio.Play(doorAudio, Resources.Load<AudioClip>("AreaAudio/Gate"), .24f);
+        }
         currentAngle = next;
+        if (IsOpen) FullyOpened?.Invoke();
     }
 
     private bool Occupied()

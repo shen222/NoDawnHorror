@@ -18,6 +18,9 @@ public sealed class GarageDoorPanel : MonoBehaviour
     [Tooltip("Distance and direction the shutter travels, in world space.")]
     public Vector3 openOffset = new Vector3(0, 2.9f, 0);
     [TextArea] public string confirmationText = "このボタンを押しますか？";
+    [Header("Doorway sound")]
+    [SerializeField] private AudioClip heelBehindDoor;
+
     [Header("Future enemy reveal")]
     [Tooltip("Runs once when the shutter is fully raised, while the camera still holds on the doorway.")]
     public UnityEvent onDoorFullyOpen = new UnityEvent();
@@ -32,6 +35,7 @@ public sealed class GarageDoorPanel : MonoBehaviour
     private Vector3 closedPosition;
     private Vector3 travelInParent;
     private float elapsed;
+    private AudioSource shutterAudio;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetRegistry()
@@ -73,7 +77,7 @@ public sealed class GarageDoorPanel : MonoBehaviour
         openingShot.playOnEnter = false;
         openingShot.lockPlayer = true;
         openingShot.blendInTime = 0;
-        openingShot.holdDuration = Mathf.Max(.5f, openingSeconds) + .4f;
+        openingShot.holdDuration = Mathf.Max(.5f, openingSeconds) + (heelBehindDoor != null ? .9f : .4f);
         return openingShot.TryPlay();
     }
 
@@ -83,6 +87,9 @@ public sealed class GarageDoorPanel : MonoBehaviour
         elapsed = 0;
         travelInParent = door.parent != null ? door.parent.InverseTransformVector(openOffset) : openOffset;
         IsOpening = true;
+        if (shutterAudio == null)
+            shutterAudio = MechanismAudio.Create(transform, "Shutter drive", openingShot.subject.position, 15f);
+        MechanismAudio.Play(shutterAudio, Resources.Load<AudioClip>("AreaAudio/Shutter"), .65f, openingSeconds);
     }
 
     private void Update()
@@ -94,7 +101,33 @@ public sealed class GarageDoorPanel : MonoBehaviour
         if (progress < 1) return;
         IsOpening = false;
         IsOpen = true;
+        PlayDoorwayCue();
+        if (shutterAudio != null) shutterAudio.Stop();
         onDoorFullyOpen.Invoke();
+    }
+
+    private void PlayDoorwayCue()
+    {
+        if (heelBehindDoor == null || openingShot.cameraAnchor == null || openingShot.subject == null)
+            return;
+
+        Vector3 direction = Vector3.ProjectOnPlane(
+            openingShot.subject.position - openingShot.cameraAnchor.position, Vector3.up).normalized;
+        Vector3 position = openingShot.subject.position + direction * 1.5f;
+        var cue = new GameObject("Heel beyond the shutter");
+        cue.transform.SetParent(transform, false);
+        cue.transform.position = position;
+
+        var source = cue.AddComponent<AudioSource>();
+        source.clip = heelBehindDoor;
+        source.spatialBlend = 1f;
+        source.rolloffMode = AudioRolloffMode.Linear;
+        source.minDistance = 2f;
+        source.maxDistance = 13f;
+        source.dopplerLevel = 0f;
+        source.volume = .4f;
+        source.Play();
+        Destroy(cue, heelBehindDoor.length + .1f);
     }
 
     private void FinishCinematic()
@@ -105,6 +138,7 @@ public sealed class GarageDoorPanel : MonoBehaviour
 
     private void CancelCinematic()
     {
+        if (shutterAudio != null) shutterAudio.Stop();
         if (IsOpening && door != null) door.localPosition = closedPosition;
         IsOpening = false;
         if (cinematicPanel == this) cinematicPanel = null;

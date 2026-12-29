@@ -48,6 +48,8 @@ public class TankControls : MonoBehaviour
     public float backwardMultiplier = 0.6f;
     public AudioSource audioSource;
     public AudioClip[] footstepClips;
+    private PlayerFootstepSurfaces footstepSurfaces;
+    private AudioSource footstepSource;
 
     [Header("Quick Turn Settings")]
     public float quickTurnTime = 0.25f;
@@ -236,10 +238,21 @@ public class TankControls : MonoBehaviour
 
     public void PlayFootstep()
     {
-        if (audioSource == null || footstepClips == null || footstepClips.Length == 0) return;
-
-        AudioClip clip = footstepClips[Random.Range(0, footstepClips.Length)];
-        audioSource.PlayOneShot(clip, .25f);
+        if (Time.timeScale == 0f) return;
+        if (footstepSurfaces == null) footstepSurfaces = new PlayerFootstepSurfaces(transform);
+        AudioClip clip = footstepSurfaces.ClipUnderFoot(controller);
+        if (clip == null && footstepClips != null && footstepClips.Length > 0)
+            clip = footstepClips[Random.Range(0, footstepClips.Length)];
+        if (clip == null) return;
+        if (footstepSource == null)
+        {
+            var emitter = new GameObject("Player Footsteps");
+            emitter.transform.SetParent(transform, false);
+            footstepSource = emitter.AddComponent<AudioSource>();
+            footstepSource.playOnAwake = false;
+            footstepSource.spatialBlend = 0f;
+        }
+        footstepSource.PlayOneShot(clip, .20f);
     }
 
     private IEnumerator QuickTurnCoroutine()
