@@ -33,6 +33,7 @@ public class TankControls : MonoBehaviour
     }
     private CamSwitcher shootingZone;
     private float aimHorizontalInput;
+    private bool gamepadAimLastFrame;
 
     internal void SetShootingZone(CamSwitcher zone)
     {
@@ -102,7 +103,7 @@ public class TankControls : MonoBehaviour
             return;
         }
         if (IsShoving) { VerticalInput = HorizontalInput = AimVerticalInput = 0f; IsSprinting = false; return; }
-        if (shove != null && Input.GetKeyDown(shove.shoveKey) && shove.TryShove()) return;
+        if (shove != null && (Input.GetKeyDown(shove.shoveKey) || GamepadControls.Shove) && shove.TryShove()) return;
         HandleInput();
         HandleQuickTurn();
         HandleMovement();
@@ -127,11 +128,20 @@ public class TankControls : MonoBehaviour
     {
         VerticalInput = Input.GetAxis("Vertical");
         HorizontalInput = Input.GetAxis("Horizontal");
-        IsSprinting = Input.GetKey(KeyCode.LeftShift) && VerticalInput > 0.1f;
+        Vector2 stick = GamepadControls.Move;
+        if (stick.sqrMagnitude > .01f)
+        {
+            VerticalInput = stick.y;
+            HorizontalInput = stick.x;
+        }
+        IsSprinting = (Input.GetKey(KeyCode.LeftShift) || GamepadControls.SprintHeld) && VerticalInput > 0.1f;
+        bool heldAim = GamepadControls.AimHeld;
 
         if (StoryCameraDirector.IsPlaying) IsAiming = false;
+        else if (heldAim || gamepadAimLastFrame) IsAiming = heldAim && !IsQuickTurning;
         else if (Input.GetKeyDown(KeyCode.Space) && !IsQuickTurning)
             IsAiming = !IsAiming;
+        gamepadAimLastFrame = heldAim;
 
         AimVerticalInput = 0f;
         aimHorizontalInput = 0f;
@@ -139,8 +149,9 @@ public class TankControls : MonoBehaviour
         {
             if (CurrentShootingMode == ShootingMode.Classic)
             {
-                aimHorizontalInput = HorizontalInput;
-                AimVerticalInput = VerticalInput;
+                Vector2 aim = heldAim ? GamepadControls.Look : new Vector2(HorizontalInput, VerticalInput);
+                aimHorizontalInput = aim.x;
+                AimVerticalInput = aim.y;
             }
             VerticalInput = HorizontalInput = 0f;
             IsSprinting = false;
@@ -154,7 +165,7 @@ public class TankControls : MonoBehaviour
             quickTurnCooldownTimer -= Time.deltaTime;
 
         // Quick Turn input — only if allowed
-        if (!IsQuickTurning && !IsAiming && Input.GetKeyDown(KeyCode.Q) && quickTurnCooldownTimer <= 0f)
+        if (!IsQuickTurning && !IsAiming && (Input.GetKeyDown(KeyCode.Q) || GamepadControls.QuickTurn) && quickTurnCooldownTimer <= 0f)
         {
             StartCoroutine(QuickTurnCoroutine());
         }
@@ -197,12 +208,12 @@ public class TankControls : MonoBehaviour
                 AimAngle = -shoulderAim.Pitch;
             }
 
-            if (gun != null && (Input.GetKeyDown(KeyCode.J) || Input.GetMouseButtonDown(0)))
+            if (gun != null && (Input.GetKeyDown(KeyCode.J) || Input.GetMouseButtonDown(0) || GamepadControls.Fire))
             {
                 gun.TryShoot();
             }
 
-            if (gun != null && (Input.GetKeyDown(KeyCode.K) || Input.GetKeyDown(KeyCode.R)))
+            if (gun != null && (Input.GetKeyDown(KeyCode.K) || Input.GetKeyDown(KeyCode.R) || GamepadControls.Reload))
             {
                 gun.TryReload();
 

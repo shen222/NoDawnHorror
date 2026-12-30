@@ -16,6 +16,7 @@ public sealed class StoryFocusShot : MonoBehaviour
     [Min(0.01f)] public float blendOutTime = 0.4f;
     [Range(10, 100)] public float fieldOfView = 50f;
     public bool lockPlayer = true;
+    public bool holdUntilReleased;
     public bool playOnEnter = true;
     public bool playOnce = true;
     [Header("Story dialogue")]

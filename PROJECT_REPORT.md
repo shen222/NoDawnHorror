@@ -568,3 +568,43 @@ Added `Portfolio/NO_DAWN_CareerMap_JP.md`, a short Japanese description of the s
 
 - Kept the existing concrete and grass recordings and reduced the player's footstep gain in TankControls.cs from 0.20 to 0.08. HorrorAudioDirector.cs plays Distant Current during regular exploration, at a quieter setting in Blood Pool and the final hallway. Rusted Strings takes over at door2_SM3 and gives way to Distant Current in the final hallway. Blood Pool's ambience still plays underneath in its normal areas.
 - Confirmed the grass and concrete WAV files were unchanged. Unity compiled and a controlled MainGame Play-mode check confirmed Distant Current at the start, Rusted Strings on the door opening, and Distant Current in the final hallway. Final loudness was not auditioned.
+
+## 2026-12-30 — Add controller support
+
+- Added GamepadControls.cs and connected Unity Input System gamepads to tank movement, both aim modes, firing, reload, sprint, shove, quick turn, flashlight, inventory, dialogue and environmental interactions. GunMenu.cs supports a right-stick reticle and trigger shots. Pause, death, options and confirmation screens accept controller navigation and present controller prompts. Keyboard and mouse bindings remain available.
+- Unity compiled successfully. A simulated gamepad in MainGame Play mode passed checks for analog sticks, held and pressed trigger/button mappings, and release. Physical hardware, a full route playthrough, and a standalone build were not tested. The temporary test and log were kept under Temp.
+
+## 2026-12-30 — Replace the shootable title menu with an alley patrol
+
+- MainMenu.unity removes the foreground officer and shooting controller. TitleMenu.cs shows normal Play, Settings and Quit choices for mouse, keyboard and gamepad. The existing Options screen still opens from Settings. GunMenu.cs and MenuSceneCleanup.cs recognize the new title menu so legacy setup does not recreate the targets.
+- Added TitleGirlPatrol.cs and a title-only instance of the PSX girl. Her existing wander animation plays on a short editable route in the marked foggy alley. The title actor has no combat AI, collider or navigation agent.
+- Unity compiled. Play-mode checks verified movement in the marked camera region, absence of the old shooting controller, opening and backing out of Settings, and loading MainGame with Play. Captured the title screen. Physical controller input and standalone Quit were not tested.
+
+## 2026-12-30 — Place the morgue corpse on the open tray
+
+- Added the existing Chapa-Giratoria model as Morgue Dead Man in MainGame.unity. Posed it flat, fitted it to the tray, and placed its head at the open end. The existing texture and morgue lighting are retained.
+- Verified the 1.77 m pose fits inside Bloodpool_complex_SM-61m and reviewed an editor render from the inspection side. A separate preview uses temporary fill light for visibility. No gameplay or interaction steps tested because this pass was body placement only.
+
+## 2026-12-30 — Place the morgue key inside the corpse’s head
+
+- MainGame.unity now includes a hidden instance of Assets/SketchFabs/Key/Model/Key.fbx under the Morgue Dead Man armature’s Head bone. Verified the scaled model fits the measured head bounds. The placement does not add a pickup, search prompt, or door lock.
+
+## 2026-12-30 — Add the morgue first-person inspection view
+
+- MainGame.unity now has a Morgue Body Inspection at the open tray, with an authored diagonal camera, head hotspot and local fill during inspection. MorgueInspection.cs, StoryFocusShot.cs and StoryCameraDirector.cs hold the camera until the player exits. PlayerItemInteraction.cs shows the existing Japanese Yes/No UI when inspecting the head. Mouse and controller bindings are wired, and SurvivalHUD.cs defers pause while the inspection owns the view. Yes currently shows a brief observation. The key remains hidden for the separate extraction step.
+- Unity compiled. Controlled MainGame Play-mode checks verified entry from floor level, authored camera position, movement lock, local fill on and off, both prompt choices, concealed key and return to movement. Captured the prompt after it finished typing. Physical mouse and controller input were not independently tested.
+
+## 2026-12-30 — Retrieve the morgue key with a closer hand shot
+
+- MorgueInspection.cs pushes the camera close to the corpse’s head as the officer reaches in, holds during the two-second search and key reveal, then restores the original inspection frame. MorgueSearchHand.cs uses the unmodified original hand and forearm mesh proportions. The linked key model from MainGame.unity appears in her grip and is awarded once to player inventory after withdrawal.
+- Unity compiled. Controlled Play-mode checks verified camera placement, the concealed search phase, key withdrawal, inventory award, and cleanup with no duplicate pickup. Reviewed and saved in-game captures of both poses.
+
+## 2026-12-30 — Add the morgue search sound and key clink
+
+- Added Assets/Resources/AreaAudio/MorgueSearchFoley.wav as a faded, level-controlled two-second excerpt (0.42–2.42 s) of the supplied tanweraman-flesh-growing-horror-392360.mp3. Added the generated soft MorgueKeyClink.wav in the same folder. MorgueInspection.cs plays the positional search sound during the actual search and the clink from the hand when the key is obtained.
+- Controlled MainGame Play-mode check verified both sound sources at their matching animation phases, inventory acquisition, and cleanup with no lingering playback or repeat pickup. Final balance was not auditioned by ear.
+
+## 2026-12-30 — Lock door2_SM3 with the morgue key
+
+- Configured only door2_SM3 in MainGame.unity to require the morgue key. OpenableDoor.cs checks the player's KeyInventory before opening and PlayerItemInteraction.cs displays the Japanese locked-door message. MorgueInspection.cs grants the shared key ID. The key remains in inventory and the door remains unlocked for the current run.
+- Controlled MainGame Play-mode test confirmed the locked door stays shut and silent before acquiring the key, the real morgue search awards it, the door opens afterward, and the existing Rusted Strings track starts only when the opening finishes.

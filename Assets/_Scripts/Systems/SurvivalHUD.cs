@@ -92,8 +92,8 @@ public sealed class SurvivalHUD : MonoBehaviour
             deathShown = true;
             menu.Show(NoDawnMenuScreen.Page.Death, null, null, RestartGame, GoToTitle);
         }
-        else if (!health.IsDead && !paused && Time.frameCount != closedAt && Input.GetKeyDown(KeyCode.Escape) &&
-            !GarageDoorPanel.IsPlaying && !PlayerInspection.ConsumedEscape && !PlayerInspection.BlocksPlayer &&
+        else if (!health.IsDead && !paused && Time.frameCount != closedAt && (Input.GetKeyDown(KeyCode.Escape) || GamepadControls.Pause) &&
+            !GarageDoorPanel.IsPlaying && MorgueInspection.Current == null && !PlayerInspection.ConsumedEscape && !PlayerInspection.BlocksPlayer &&
             !PlayerItemInteraction.BlocksPlayer && !PlayerItemInteraction.ConsumedInput)
         {
             previousTimeScale = Time.timeScale;

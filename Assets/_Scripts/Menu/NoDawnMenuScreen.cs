@@ -137,7 +137,7 @@ public sealed class NoDawnMenuScreen : MonoBehaviour
             segments[i].gameObject.SetActive(settings);
             segments[i].color=i<level?new Color(.65f,.75f,.53f):new Color(.20f,.23f,.18f);
         }
-        hint.text=settings?"← →  調整      Esc  戻る":"↑ ↓  選択      Enter  決定";
+        UpdateControlsHint();
         for(int i=0;i<rows.Length;i++){
             bool focus=i==selected;
             rows[i].gameObject.SetActive(i<Count);
@@ -149,6 +149,14 @@ public sealed class NoDawnMenuScreen : MonoBehaviour
             labels[i].color=focus&&settings?new Color(.95f,.48f,.39f):paper;
         }
     }
+    private void UpdateControlsHint()
+    {
+        bool settings = page == Page.Options;
+        hint.text = GamepadControls.UsingPad
+            ? (settings ? "← →  調整      A 決定      B 戻る" : "↑ ↓  選択      A 決定")
+            : (settings ? "← →  調整      Esc  戻る" : "↑ ↓  選択      Enter  決定");
+    }
+
     void Adjust(int delta)
     {
         AudioListener.volume=Mathf.Clamp(Mathf.RoundToInt(AudioListener.volume*10)+delta,0,10)/10f;
@@ -168,8 +176,9 @@ public sealed class NoDawnMenuScreen : MonoBehaviour
     void Update()
     {
         if(Time.frameCount==openedAt)return;
-        if(Input.GetKeyDown(KeyCode.Escape)){if(page!=Page.Death)back?.Invoke();return;}
-        int step=Input.GetKeyDown(KeyCode.DownArrow)?1:Input.GetKeyDown(KeyCode.UpArrow)?-1:0;
+        UpdateControlsHint();
+        if(Input.GetKeyDown(KeyCode.Escape)||GamepadControls.Back||GamepadControls.Pause){if(page!=Page.Death)back?.Invoke();return;}
+        int step=(Input.GetKeyDown(KeyCode.DownArrow)||GamepadControls.Down)?1:(Input.GetKeyDown(KeyCode.UpArrow)||GamepadControls.Up)?-1:0;
         if(step!=0){selected=(selected+Count+step)%Count;Refresh();}
         bool click=Input.GetMouseButtonDown(0);
         if(click||mouse!=Input.mousePosition){
@@ -180,8 +189,8 @@ public sealed class NoDawnMenuScreen : MonoBehaviour
                     Choose(point.x<rows[i].rect.width*.55f?-1:1);return;}break;
             }
         }
-        if(page==Page.Options&&selected<2&&(Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.RightArrow))){
-            Choose(Input.GetKeyDown(KeyCode.LeftArrow)?-1:1);return;}
-        if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)||Input.GetKeyDown(KeyCode.Space))Choose(1);
+        if(page==Page.Options&&selected<2&&(Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.RightArrow)||GamepadControls.Left||GamepadControls.Right)){
+            Choose((Input.GetKeyDown(KeyCode.LeftArrow)||GamepadControls.Left)?-1:1);return;}
+        if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)||Input.GetKeyDown(KeyCode.Space)||GamepadControls.Accept)Choose(1);
     }
 }

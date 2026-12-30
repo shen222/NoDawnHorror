@@ -38,6 +38,7 @@ public sealed class GunMenu : MonoBehaviour
     private TextMeshProUGUI hint, settingsHeading;
     private RectTransform reticle;
     private Vector3 aimPoint;
+    private Vector2 controllerReticle = new Vector2(.77f,.67f);
     private float nextShot;
     private bool previousCursorVisible;
     private CursorLockMode previousCursorLock;
@@ -62,7 +63,7 @@ public sealed class GunMenu : MonoBehaviour
     {
         if (scene.name != MenuScene) return;
         foreach (var root in scene.GetRootGameObjects())
-            if (root.GetComponentInChildren<GunMenu>(true) != null) return;
+            if (root.GetComponentInChildren<GunMenu>(true) != null || root.GetComponentInChildren<TitleMenu>(true) != null) return;
         var menu = new GameObject("Shootable Main Menu");
         SceneManager.MoveGameObjectToScene(menu, scene);
         menu.AddComponent<GunMenu>();
@@ -132,16 +133,30 @@ public sealed class GunMenu : MonoBehaviour
         if (View == null || SettingsOpen || returnedAt == Time.frameCount || !Application.isFocused) return;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = false;
-        var ray = View.ScreenPointToRay(Input.mousePosition);
+        bool gamepad = GamepadControls.UsingPad;
+        if (gamepad)
+        {
+            controllerReticle += GamepadControls.Look * (Time.unscaledDeltaTime * .7f);
+            controllerReticle.x = Mathf.Clamp01(controllerReticle.x);
+            controllerReticle.y = Mathf.Clamp01(controllerReticle.y);
+        }
+        else
+        {
+            Vector3 viewport = View.ScreenToViewportPoint(Input.mousePosition);
+            controllerReticle = new Vector2(Mathf.Clamp01(viewport.x), Mathf.Clamp01(viewport.y));
+        }
+        hint.text = gamepad ? "Right stick to aim   ·   RT to shoot" : "Left-click to shoot";
+        Vector3 screenPoint = gamepad ? View.ViewportToScreenPoint(controllerReticle) : Input.mousePosition;
+        var ray = View.ScreenPointToRay(screenPoint);
         var plane = new Plane(-View.transform.forward, View.transform.position + View.transform.forward * TargetDepth);
         if (plane.Raycast(ray, out float distance)) aimPoint = ray.GetPoint(distance);
         if (reticle != null)
         {
             Vector2 point;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(reticle.parent as RectTransform, Input.mousePosition, null, out point);
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(reticle.parent as RectTransform, screenPoint, null, out point);
             reticle.anchoredPosition = point;
         }
-        if (!IsTransitioning && Input.GetMouseButtonDown(0) && Time.time >= nextShot)
+        if (!IsTransitioning && (Input.GetMouseButtonDown(0) || GamepadControls.Fire || GamepadControls.Accept) && Time.time >= nextShot)
             Shoot();
 
     }

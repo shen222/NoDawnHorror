@@ -101,15 +101,16 @@ public sealed class DialogueSystem : MonoBehaviour
             elapsed += Time.deltaTime;
             float duration = sequence.lines[index].duration;
             if (duration <= 0) duration = Mathf.Max(3f, sequence.lines[index].text.Length * 0.065f);
-            bool advance = Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
+            if (!sequence.autoAdvance) hint.text = GamepadControls.UsingPad ? "A  次へ" : "Enter  次へ";
+            bool advance = (Input.GetKeyDown(KeyCode.E) || GamepadControls.Accept) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter);
             if (Time.frameCount > startedFrame && elapsed >= 0.2f && (advance || (sequence.autoAdvance && elapsed >= duration)))
                 Advance();
             return;
         }
         if (StoryCameraDirector.IsPlaying) { hint.text = ""; return; }
         var target = FindTarget();
-        hint.text = target != null ? "E  " + JapaneseText.Prompt(target.prompt) : "";
-        if (target != null && Input.GetKeyDown(KeyCode.E) && !player.IsQuickTurning && !player.IsAiming)
+        hint.text = target != null ? GamepadControls.ActionHint + "  " + JapaneseText.Prompt(target.prompt) : "";
+        if (target != null && (Input.GetKeyDown(KeyCode.E) || GamepadControls.Accept) && !player.IsQuickTurning && !player.IsAiming)
             target.Interact(this);
     }
 

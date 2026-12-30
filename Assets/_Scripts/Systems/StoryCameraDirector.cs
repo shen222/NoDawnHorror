@@ -121,7 +121,7 @@ public sealed class StoryCameraDirector : MonoBehaviour
         }
         if (collision != null) collision.storyFocusWeight = blendIn <= 0 ? 1 : Mathf.SmoothStep(0, 1, elapsed / blendIn);
         bool waitingForDialogue = shot.waitForDialogue && dialogueStarted && storyDialogue != null && storyDialogue.IsPlayingFor(this);
-        if (elapsed >= blendIn + hold && !waitingForDialogue) BeginReturn(true);
+        if (!shot.holdUntilReleased && elapsed >= blendIn + hold && !waitingForDialogue) BeginReturn(true);
     }
 
     private void PositionShot(float progress)

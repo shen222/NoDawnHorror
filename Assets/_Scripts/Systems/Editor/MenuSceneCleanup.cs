@@ -14,7 +14,7 @@ public static class MenuSceneCleanup
         var scene = SceneManager.GetActiveScene();
         if (EditorApplication.isPlayingOrWillChangePlaymode || scene.path != GunMenuSetup.MenuPath)
             throw new InvalidOperationException("Open MainMenu outside Play mode first.");
-        if (scene.GetRootGameObjects().Any(g=>g.GetComponentInChildren<GunMenu>(true)!=null))
+        if (scene.GetRootGameObjects().Any(g=>g.GetComponentInChildren<GunMenu>(true)!=null || g.GetComponentInChildren<TitleMenu>(true)!=null))
             throw new InvalidOperationException("MainMenu already has editable layout. Cleanup is a one-time migration; edit the existing scene objects.");
         if (scene.isDirty) throw new InvalidOperationException("Save your current MainMenu changes before cleanup.");
         Directory.CreateDirectory("Logs/Menu");

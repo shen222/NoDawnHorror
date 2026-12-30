@@ -9,6 +9,7 @@ public sealed class OpenableDoor : MonoBehaviour
     [Tooltip("Allows the player to operate this door with the interact key.")]
     public bool playerCanOpen = true;
     public bool canClose = true;
+    [SerializeField, Tooltip("Inventory key ID required to open this door.")] private string requiredKey;
     [Min(0.25f)] public float interactionRange = 1.8f;
     public bool swingAwayFromPlayer = true;
     [Range(-135f, 135f)] public float openAngle = 90f;
@@ -22,12 +23,20 @@ public sealed class OpenableDoor : MonoBehaviour
 
     public bool IsOpen => Mathf.Abs(currentAngle) > 1f && Mathf.Approximately(currentAngle, targetAngle);
     public bool IsMoving => !Mathf.Approximately(currentAngle, targetAngle);
-    internal string Prompt => Mathf.Abs(targetAngle) > 1f ? "E  閉める" : "E  開ける";
+    internal string PromptFor(TankControls player) => IsLockedFor(player)
+        ? "E  調べる" : Mathf.Abs(targetAngle) > 1f ? "E  閉める" : "E  開ける";
+
+    private bool IsLockedFor(TankControls player)
+    {
+        if (unlocked || string.IsNullOrWhiteSpace(requiredKey)) return false;
+        var inventory = player != null ? player.GetComponent<KeyInventory>() : null;
+        return inventory == null || !inventory.HasKey(requiredKey);
+    }
 
     private Vector3 closedPosition, hingeInParent, centerInParent, axisInParent;
     private Quaternion closedRotation;
     private float currentAngle, targetAngle;
-    private bool initialized;
+    private bool initialized, unlocked;
     private AudioSource doorAudio;
     private bool soundPending;
     private readonly Collider[] nearbyActors = new Collider[16];
@@ -68,9 +77,18 @@ public sealed class OpenableDoor : MonoBehaviour
         return true;
     }
 
-    public bool TryUse(TankControls player)
+    public bool TryUse(TankControls player) => TryUse(player, out _);
+
+    internal bool TryUse(TankControls player, out string message)
     {
+        message = null;
         if (IsMoving || !TryGetDistance(player, out _)) return false;
+        if (IsLockedFor(player))
+        {
+            message = "鍵がかかっている。";
+            return false;
+        }
+        unlocked = true;
         if (IsOpen) targetAngle = 0f;
         else
         {

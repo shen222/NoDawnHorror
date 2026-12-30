@@ -31,7 +31,7 @@ public sealed class PlayerTorch : MonoBehaviour
 
     private void Update()
     {
-        if (Input.GetKeyDown(KeyCode.T)) Toggle();
+        if (Input.GetKeyDown(KeyCode.T) || GamepadControls.Torch) Toggle();
     }
 
     public void Toggle()

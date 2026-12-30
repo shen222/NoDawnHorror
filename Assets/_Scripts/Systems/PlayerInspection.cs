@@ -61,14 +61,14 @@ public sealed class PlayerInspection : MonoBehaviour
     private void Update()
     {
         if(hands==null || health==null) return;
-        if(Input.GetKeyDown(KeyCode.I)) { if(IsOpen) Close(); else TryOpen(); }
+        if(Input.GetKeyDown(KeyCode.I) || GamepadControls.Inspect) { if(IsOpen) Close(); else TryOpen(); }
         if(!IsOpen) return;
         if(health.IsDead || StoryCameraDirector.IsPlaying || DialogueSystem.BlocksPlayer || Time.timeScale==0) { ForceClose(); return; }
-        if(Input.GetKeyDown(KeyCode.Escape)) {escapeFrame=Time.frameCount;Close();}
+        if(Input.GetKeyDown(KeyCode.Escape) || GamepadControls.Back || GamepadControls.Pause) {escapeFrame=Time.frameCount;Close();}
         if(closing) return;
         if(Application.isFocused)
         {
-            look=Mathf.Clamp((Input.mousePosition.x/Mathf.Max(1,Screen.width)-.5f)*2,-1,1);
+            look=GamepadControls.UsingPad ? GamepadControls.Look.x : Mathf.Clamp((Input.mousePosition.x/Mathf.Max(1,Screen.width)-.5f)*2,-1,1);
         }
         UpdateStats();
     }

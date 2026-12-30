@@ -8,7 +8,7 @@ public sealed class PlayerItemInteraction : MonoBehaviour
     [Min(1)] public float lettersPerSecond = 35;
     public static bool BlocksPlayer => active != null && active.IsOpen;
     public static bool ConsumedInput => inputFrame == Time.frameCount;
-    public bool IsOpen => current != null || currentPanel != null || currentLadder != null;
+    public bool IsOpen => current != null || currentPanel != null || currentLadder != null || currentMorgue != null;
     private static PlayerItemInteraction active;
     private static int inputFrame = -1;
     private TankControls player;
@@ -16,8 +16,9 @@ public sealed class PlayerItemInteraction : MonoBehaviour
     private PickupItem current;
     private GarageDoorPanel currentPanel;
     private LadderTransition currentLadder;
+    private MorgueInspection currentMorgue;
     private GameObject canvasObject, panel;
-    private TextMeshProUGUI prompt, question, yes, no;
+    private TextMeshProUGUI prompt, question, yes, no, controlsHint;
     private UnityEngine.UI.RawImage image;
     private PickupPreview preview;
     private bool chooseYes = true, cursorVisible;
@@ -26,6 +27,9 @@ public sealed class PlayerItemInteraction : MonoBehaviour
     private int openedFrame;
     private float visibleLetters;
     private int totalLetters;
+    private float doorNoticeUntil;
+    private OpenableDoor noticeDoor;
+    private string doorNotice;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -68,24 +72,28 @@ public sealed class PlayerItemInteraction : MonoBehaviour
         {
             if (!IsOpen || (current != null && !current.IsAvailable) ||
                 (currentPanel != null && !currentPanel.IsAvailable) ||
-                (currentLadder != null && !currentLadder.IsAvailable) || health == null || health.IsDead)
+                (currentLadder != null && !currentLadder.IsAvailable) ||
+                (currentMorgue != null && MorgueInspection.Current != currentMorgue) || health == null || health.IsDead)
             { Close(); return; }
+            if (controlsHint != null) controlsHint.text = GamepadControls.UsingPad ? "↑ ↓ 選択     A 決定     B 戻る" : "↑ ↓ 選択     E / Enter 決定     Esc 戻る";
             visibleLetters += Time.unscaledDeltaTime * lettersPerSecond;
             question.maxVisibleCharacters = Mathf.Min(totalLetters, Mathf.FloorToInt(visibleLetters));
             if (Time.frameCount <= openedFrame) return;
-            if (Input.GetKeyDown(KeyCode.Escape)) { Close(); return; }
-            if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W)) Select(true);
-            if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)) Select(false);
-            if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
+            if (Input.GetKeyDown(KeyCode.Escape) || GamepadControls.Back || GamepadControls.Pause) { Close(); return; }
+            if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W) || GamepadControls.Up) Select(true);
+            if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S) || GamepadControls.Down) Select(false);
+            if ((Input.GetKeyDown(KeyCode.E) || GamepadControls.Accept) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
                 Confirm(chooseYes);
             return;
         }
+        if (MorgueInspection.Current != null) return;
         var target = CanInteract && Time.timeScale > 0 && !BlocksPlayer ? FindTarget() : null;
         OpenableDoor door = null;
         GarageDoorPanel panelTarget = null;
         LadderTransition ladderTarget = null;
         BloodPoolElevator elevator = null;
         HallwayShutterButton shutterButton = null;
+        MorgueInspection morgue = null;
         string elevatorPrompt = "";
         if (target == null && CanInteract && Time.timeScale > 0 && !ConsumedInput &&
             (DialogueSystem.ActiveSystem == null || !DialogueSystem.ActiveSystem.IsPlaying))
@@ -106,11 +114,32 @@ public sealed class PlayerItemInteraction : MonoBehaviour
             foreach (var candidate in HallwayShutterButton.Active)
                 if (candidate != null && candidate.TryGetDistance(player, out float distance) && distance < nearest)
                 { nearest = distance; shutterButton = candidate; }
+            foreach (var candidate in MorgueInspection.Available)
+                if (candidate != null && candidate.TryGetDistance(player, out float distance) && distance < nearest)
+                { nearest = distance; morgue = candidate; }
         }
-        prompt.text = shutterButton != null ? "E  シャッターを閉める" : ladderTarget != null ? "E  はしごを調べる" : panelTarget != null ? "E  ボタンを調べる" : target != null ? "E  調べる" : elevator != null ? elevatorPrompt : door != null ? door.Prompt : "";
-        if (Input.GetKeyDown(KeyCode.E) && (shutterButton != null ? shutterButton.TryClose(player) : ladderTarget != null ? TryOpen(ladderTarget) : panelTarget != null ? TryOpen(panelTarget) : elevator != null ? elevator.TryUse(player) : door != null && door.TryUse(player)))
+        prompt.text = morgue != null ? "E  遺体を調べる" : shutterButton != null ? "E  シャッターを閉める" : ladderTarget != null ? "E  はしごを調べる" : panelTarget != null ? "E  ボタンを調べる" : target != null ? "E  調べる" : elevator != null ? elevatorPrompt : door != null ? door.PromptFor(player) : "";
+        if (door != null && door == noticeDoor && Time.time < doorNoticeUntil) prompt.text = doorNotice;
+        if (GamepadControls.UsingPad && prompt.text.StartsWith("E  "))
+            prompt.text = "A" + prompt.text.Substring(1);
+        if ((Input.GetKeyDown(KeyCode.E) || GamepadControls.Accept) && (morgue != null ? morgue.TryOpen(player, this) : shutterButton != null ? shutterButton.TryClose(player) : ladderTarget != null ? TryOpen(ladderTarget) : panelTarget != null ? TryOpen(panelTarget) : elevator != null ? elevator.TryUse(player) : door != null && TryUseDoor(door)))
             inputFrame = Time.frameCount;
-        if (target != null && Input.GetKeyDown(KeyCode.E)) TryOpen(target);
+        if (target != null && (Input.GetKeyDown(KeyCode.E) || GamepadControls.Accept)) TryOpen(target);
+    }
+
+    private bool TryUseDoor(OpenableDoor door)
+    {
+        if (door.TryUse(player, out string message))
+        {
+            noticeDoor = null;
+            return true;
+        }
+        if (string.IsNullOrEmpty(message)) return false;
+        noticeDoor = door;
+        doorNotice = message;
+        doorNoticeUntil = Time.time + 2f;
+        prompt.text = message;
+        return true;
     }
 
     private PickupItem FindTarget()
@@ -177,6 +206,21 @@ public sealed class PlayerItemInteraction : MonoBehaviour
         image.gameObject.SetActive(false);
         return true;
     }
+    internal void SetInspectionHint(string text)
+    {
+        if (prompt != null) prompt.text = text;
+    }
+
+    internal void TryConfirmMorgueSearch(MorgueInspection morgue)
+    {
+        if (panel == null || BlocksPlayer || morgue == null || MorgueInspection.Current != morgue) return;
+        currentMorgue = morgue;
+        OpenConfirmation("頭の中を調べますか？");
+        preview.Clear();
+        image.texture = null;
+        image.gameObject.SetActive(false);
+    }
+
     private void OpenConfirmation(string text)
     {
         active = this;
@@ -217,6 +261,13 @@ public sealed class PlayerItemInteraction : MonoBehaviour
             return;
         }
         if (!take) { Close(); return; }
+        if (currentMorgue != null)
+        {
+            var morgue = currentMorgue;
+            Close();
+            morgue.ConfirmSearch();
+            return;
+        }
         if (currentLadder != null)
         {
             if (currentLadder.TryTravel(player)) { Close(); return; }
@@ -257,6 +308,7 @@ public sealed class PlayerItemInteraction : MonoBehaviour
         current = null;
         currentPanel = null;
         currentLadder = null;
+        currentMorgue = null;
         active = null;
         if (panel != null) panel.SetActive(false);
         if (image != null) image.texture = null;
@@ -317,6 +369,7 @@ public sealed class PlayerItemInteraction : MonoBehaviour
         yes = Choice("Yes", new Vector2(.15f, .54f), true);
         no = Choice("No", new Vector2(.15f, .47f), false);
         var hint = Label("Controls", panel.transform, new Vector2(.5f, .045f), new Vector2(850, 30), 18);
+        controlsHint = hint;
         hint.text = "↑ ↓ 選択     E / Enter 決定     Esc 戻る";
         hint.alignment = TextAlignmentOptions.Center;
         panel.SetActive(false);

@@ -43,7 +43,9 @@ public sealed class ShoulderAim : MonoBehaviour
 
     public bool UpdateAim()
     {
-        return UpdateAim(new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y")), Application.isFocused);
+        Vector2 mouseDelta = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
+        Vector2 stickDelta = GamepadControls.Look * (115f * Time.deltaTime / Mathf.Max(.01f, mouseSensitivity));
+        return UpdateAim(mouseDelta + stickDelta, Application.isFocused);
     }
 
     internal bool UpdateAim(Vector2 mouseDelta, bool focused)
