@@ -149,8 +149,9 @@ public sealed class PlayerItemInteraction : MonoBehaviour
         foreach (var item in PickupItem.Active)
         {
             if (item == null || !item.IsAvailable) continue;
-            float distance = Vector3.Distance(transform.position, item.transform.position);
-            if (distance > item.interactionRange || distance >= best) continue;
+            Vector3 offset = item.transform.position - transform.position;
+            float distance = offset.sqrMagnitude;
+            if (!InteractionReach.Contains(offset, item.interactionRange) || distance >= best) continue;
             Vector3 origin = transform.position + Vector3.up;
             Vector3 end = item.transform.position + Vector3.up * .15f;
             bool blocked = false;
@@ -167,7 +168,7 @@ public sealed class PlayerItemInteraction : MonoBehaviour
     public bool TryOpen(PickupItem item)
     {
         if (panel == null || item == null || !item.IsAvailable || BlocksPlayer || !CanInteract || Time.timeScale <= 0 ||
-            Vector3.Distance(transform.position, item.transform.position) > item.interactionRange) return false;
+            !InteractionReach.Contains(item.transform.position - transform.position, item.interactionRange)) return false;
         current = item;
         currentPanel = null;
         currentLadder = null;

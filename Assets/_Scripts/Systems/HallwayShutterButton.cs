@@ -40,8 +40,9 @@ public sealed class HallwayShutterButton : MonoBehaviour
             player.gameObject.scene != gameObject.scene)
             return false;
         if (Vector3.Dot(player.transform.position - raisedPosition, safeDirection) < .65f) return false;
-        distance = Vector3.Distance(player.transform.position + Vector3.up * 1.15f, pressCap.position);
-        return distance <= 1.8f;
+        Vector3 offset = pressCap.position - (player.transform.position + Vector3.up * 1.15f);
+        distance = offset.magnitude;
+        return InteractionReach.Contains(offset, InteractionReach.MaximumRange);
     }
 
     internal bool TryClose(TankControls player)

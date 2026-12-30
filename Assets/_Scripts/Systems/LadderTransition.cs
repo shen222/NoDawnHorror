@@ -6,7 +6,7 @@ public sealed class LadderTransition : MonoBehaviour
 {
     internal static readonly HashSet<LadderTransition> Active = new HashSet<LadderTransition>();
     public Transform destination;
-    [Min(.25f)] public float interactionRange = 1.8f;
+    [Min(.25f)] public float interactionRange = InteractionReach.MaximumRange;
     [TextArea] public string confirmationText = "下に降りますか？";
     public bool IsAvailable => isActiveAndEnabled && destination != null && destination.gameObject.scene == gameObject.scene;
 
@@ -22,7 +22,7 @@ public sealed class LadderTransition : MonoBehaviour
         Vector3 eye = player.transform.position + Vector3.up;
         Vector3 delta = transform.position - eye;
         distance = delta.magnitude;
-        if (distance > interactionRange) return false;
+        if (!InteractionReach.Contains(delta, interactionRange)) return false;
         foreach (var hit in Physics.RaycastAll(eye, delta, distance, ~0, QueryTriggerInteraction.Ignore))
         {
             if (hit.transform.IsChildOf(player.transform) || hit.transform.IsChildOf(transform) ||
@@ -61,7 +61,7 @@ public sealed class LadderTransition : MonoBehaviour
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = new Color(.6f, .8f, .65f);
-        Gizmos.DrawWireSphere(transform.position, interactionRange);
+        Gizmos.DrawWireSphere(transform.position, InteractionReach.Limit(interactionRange));
         if (destination != null)
         {
             Gizmos.DrawLine(transform.position, destination.position);

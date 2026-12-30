@@ -608,3 +608,18 @@ Added `Portfolio/NO_DAWN_CareerMap_JP.md`, a short Japanese description of the s
 
 - Configured only door2_SM3 in MainGame.unity to require the morgue key. OpenableDoor.cs checks the player's KeyInventory before opening and PlayerItemInteraction.cs displays the Japanese locked-door message. MorgueInspection.cs grants the shared key ID. The key remains in inventory and the door remains unlocked for the current run.
 - Controlled MainGame Play-mode test confirmed the locked door stays shut and silent before acquiring the key, the real morgue search awards it, the door opens afterward, and the existing Rusted Strings track starts only when the opening finishes.
+
+## 2026-12-30 — Add two walking cockroaches to the morgue tray
+
+- MainGame.unity adds two scene instances of giant_cockroach.fbx on the tray, sized to 6.5 cm and 5.2 cm. MorgueTrayRoach.cs moves each along its own tray path using the asset's imported walking clip with offset timings.
+- Unity compiled and a batch Play-mode check confirmed both roaches moved, their rig poses changed, and both projected inside the inspection camera frame. A rendered visual pass has not been done.
+
+## 2026-12-30 — Right the morgue cockroaches and add two more
+
+- MainGame.unity now contains four walking cockroaches. Corrected the original models' roll while aligning their forward axes, reseated them at tray height, and added two small roaches with their own paths and animation offsets.
+- MainGame Play mode sampled 306 frames. All four moved and their wings stayed above their feet, with at least 5.1 mm of separation.
+
+## 2026-12-30 — Require close range for interaction prompts
+
+- InteractionReach.cs enforces a shared horizontal cap of 0.9 m, honors shorter object settings, and checks vertical separation. MorgueInspection.cs, OpenableDoor.cs, GarageDoorPanel.cs, HallwayShutterButton.cs, BloodPoolElevator.cs, LadderTransition.cs, DialogueSystem.cs and PlayerItemInteraction.cs use the same limit. PickupItem.cs and DialogueInteractable.cs show the reduced reach for new objects and in Scene view gizmos.
+- Controlled MainGame Play-mode sampling found valid close positions and rejected 1.22 m positions at all three active hinged doors, the morgue, garage control, ladder, final shutter button, torch pickup, both elevator call panels and car dialogue. The sample did not include a complete walkthrough.

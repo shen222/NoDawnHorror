@@ -15,7 +15,7 @@ public sealed class MorgueInspection : MonoBehaviour
     private const float WithdrawSeconds = .72f;
     private const float DisplaySeconds = 1.15f;
     private const float LowerSeconds = .45f;
-    [SerializeField, Min(.2f)] private float interactionRange = 1.6f;
+    [SerializeField, Min(.2f)] private float interactionRange = InteractionReach.MaximumRange;
     [SerializeField, Min(.02f)] private float hotspotRadius = .22f;
 
     private PlayerItemInteraction interaction;
@@ -65,7 +65,7 @@ public sealed class MorgueInspection : MonoBehaviour
         Vector3 eye = player.transform.position + Vector3.up * 1.05f;
         Vector3 delta = approachPoint.position - eye;
         distance = delta.magnitude;
-        if (distance > interactionRange) return false;
+        if (!InteractionReach.Contains(delta, interactionRange)) return false;
         foreach (var hit in Physics.RaycastAll(eye, delta, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             if (!hit.transform.IsChildOf(player.transform)) return false;
         return true;

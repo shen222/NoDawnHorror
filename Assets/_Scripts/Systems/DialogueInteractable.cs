@@ -6,7 +6,7 @@ public sealed class DialogueInteractable : MonoBehaviour
     public static readonly HashSet<DialogueInteractable> Active = new HashSet<DialogueInteractable>();
     public DialogueSequence dialogue;
     public string prompt = "Talk";
-    [Min(0.1f)] public float range = 2.5f;
+    [Min(0.1f)] public float range = InteractionReach.MaximumRange;
     public bool playOnce;
     private bool consumed;
 
@@ -34,6 +34,6 @@ public sealed class DialogueInteractable : MonoBehaviour
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = Color.white;
-        Gizmos.DrawWireSphere(transform.position, range);
+        Gizmos.DrawWireSphere(transform.position, InteractionReach.Limit(range));
     }
 }

@@ -7,7 +7,7 @@ public abstract class PickupItem : MonoBehaviour
     [Tooltip("Name shown in the pickup confirmation.")]
     public string itemName;
     [TextArea] public string description;
-    [Min(.1f)] public float interactionRange = 1.8f;
+    [Min(.1f)] public float interactionRange = InteractionReach.MaximumRange;
     [Tooltip("Optional visual to show in the preview. Defaults to this item's meshes.")]
     public Transform previewModel;
     private bool collected;
@@ -37,6 +37,6 @@ public abstract class PickupItem : MonoBehaviour
     private void OnDrawGizmosSelected()
     {
         Gizmos.color = new Color(.6f, .85f, .6f);
-        Gizmos.DrawWireSphere(transform.position, interactionRange);
+        Gizmos.DrawWireSphere(transform.position, InteractionReach.Limit(interactionRange));
     }
 }

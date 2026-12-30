@@ -13,7 +13,7 @@ public sealed class GarageDoorPanel : MonoBehaviour
     public Transform interactionPoint;
     public Transform door;
     public StoryFocusShot openingShot;
-    [Min(.25f)] public float interactionRange = 1.8f;
+    [Min(.25f)] public float interactionRange = InteractionReach.MaximumRange;
     [Min(.5f)] public float openingSeconds = 5f;
     [Tooltip("Distance and direction the shutter travels, in world space.")]
     public Vector3 openOffset = new Vector3(0, 2.9f, 0);
@@ -62,7 +62,7 @@ public sealed class GarageDoorPanel : MonoBehaviour
         Vector3 eye = player.transform.position + Vector3.up;
         Vector3 delta = interactionPoint.position - eye;
         distance = delta.magnitude;
-        if (distance > interactionRange) return false;
+        if (!InteractionReach.Contains(delta, interactionRange)) return false;
         foreach (var hit in Physics.RaycastAll(eye, delta, distance, ~0, QueryTriggerInteraction.Ignore))
             if (!hit.transform.IsChildOf(player.transform) && !hit.transform.IsChildOf(transform) &&
                 (transform.parent == null || hit.transform != transform.parent)) return false;

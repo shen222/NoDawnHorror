@@ -39,7 +39,7 @@ public sealed class BloodPoolElevator : MonoBehaviour
     [Min(.1f)] public float gateSeconds = .8f;
     [Min(.1f)] public float travelSeconds = 6f;
     [Min(.1f)] public float slideDistance = .98f;
-    [Min(.25f)] public float interactionRange = 1.8f;
+    [Min(.25f)] public float interactionRange = InteractionReach.MaximumRange;
 
     public Phase State { get; private set; }
     public int CurrentFloor { get; private set; }
@@ -98,15 +98,16 @@ public sealed class BloodPoolElevator : MonoBehaviour
         Vector3 eye = player.transform.position + Vector3.up;
         if (IsInside(player))
         {
-            distance = Vector3.Distance(eye, ridePanel.position);
+            Vector3 panelOffset = ridePanel.position - eye;
+            distance = panelOffset.magnitude;
             prompt = "E  移動する";
-            return State == Phase.Open && distance <= interactionRange;
+            return State == Phase.Open && InteractionReach.Contains(panelOffset, interactionRange);
         }
         for (int i = 0; i < landings.Length; i++)
         {
             Vector3 to = landings[i].callPoint.position - eye;
             float d = to.magnitude;
-            if (d > interactionRange || d >= distance || Mathf.Abs(to.y) > 1f) continue;
+            if (!InteractionReach.Contains(to, interactionRange) || d >= distance) continue;
             bool obstructed = false;
             foreach (var hit in Physics.RaycastAll(eye, to, d, ~0, QueryTriggerInteraction.Ignore))
                 if (!hit.transform.IsChildOf(player.transform)) { obstructed = true; break; }

@@ -123,7 +123,7 @@ public sealed class DialogueSystem : MonoBehaviour
             if (item == null || !item.IsAvailable || item.gameObject.scene != player.gameObject.scene) continue;
             Vector3 offset = item.transform.position - player.transform.position;
             float distance = offset.sqrMagnitude;
-            if (distance > item.range * item.range || distance >= best) continue;
+            if (!InteractionReach.Contains(offset, item.range) || distance >= best) continue;
             offset.y = 0;
             if (offset.sqrMagnitude > 0.1f && Vector3.Dot(player.transform.forward, offset.normalized) < 0.25f) continue;
             Vector3 eye = player.transform.position + Vector3.up * 1.2f;

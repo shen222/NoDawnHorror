@@ -10,7 +10,7 @@ public sealed class OpenableDoor : MonoBehaviour
     public bool playerCanOpen = true;
     public bool canClose = true;
     [SerializeField, Tooltip("Inventory key ID required to open this door.")] private string requiredKey;
-    [Min(0.25f)] public float interactionRange = 1.8f;
+    [Min(0.25f)] public float interactionRange = InteractionReach.MaximumRange;
     public bool swingAwayFromPlayer = true;
     [Range(-135f, 135f)] public float openAngle = 90f;
     [Min(10f)] public float degreesPerSecond = 150f;
@@ -71,7 +71,7 @@ public sealed class OpenableDoor : MonoBehaviour
         var center = WorldPoint(centerInParent);
         var delta = center - eye;
         distance = delta.magnitude;
-        if (distance > interactionRange) return false;
+        if (!InteractionReach.Contains(delta, interactionRange)) return false;
         foreach (var hit in Physics.RaycastAll(eye, delta, distance, ~0, QueryTriggerInteraction.Ignore))
             if (!hit.transform.IsChildOf(transform) && !hit.transform.IsChildOf(player.transform)) return false;
         return true;
