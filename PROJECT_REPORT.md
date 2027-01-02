@@ -623,3 +623,43 @@ Added `Portfolio/NO_DAWN_CareerMap_JP.md`, a short Japanese description of the s
 
 - InteractionReach.cs enforces a shared horizontal cap of 0.9 m, honors shorter object settings, and checks vertical separation. MorgueInspection.cs, OpenableDoor.cs, GarageDoorPanel.cs, HallwayShutterButton.cs, BloodPoolElevator.cs, LadderTransition.cs, DialogueSystem.cs and PlayerItemInteraction.cs use the same limit. PickupItem.cs and DialogueInteractable.cs show the reduced reach for new objects and in Scene view gizmos.
 - Controlled MainGame Play-mode sampling found valid close positions and rejected 1.22 m positions at all three active hinged doors, the morgue, garage control, ladder, final shutter button, torch pickup, both elevator call panels and car dialogue. The sample did not include a complete walkthrough.
+
+## 2026-12-31 — Furnish the Blood Pool morgue
+
+- MainGame.unity now has an autopsy table with a drain and headrest, an instrument cart, an enamel scrub sink, and a rack with folded linen and bottles under Morgue Furnishings. Added low-resolution patina and materials in Assets/Art/MorgueProps, simple collision on the four furnishings, and a cool spot over the table.
+- Reviewed editor renders from the authored room camera and a closer view. A 33-sample capsule check found no new prop blocking the direct route from the room entry to the corpse tray. Manual playthrough and navigation around the full room were not tested.
+
+## 2027-01-01 — Dress Blood Pool as a hospital and detention wing
+
+- Placed an abandoned wheelchair in the morgue, a concrete waiting bench and two lockers at the lower elevator landing, and a power cabinet in the service corridor. The props are grouped under Blood Pool - Ward and Detention Props in Assets/Scenes/Prototyping/MainGame.unity. Assets/Art/BloodPoolDressing contains Unity-ready models and textures derived from the supplied PSX sampler and materials for both supplied packs.
+- Reviewed three Unity editor renders and confirmed the props render with the scene's existing lighting. Checked 33 capsule samples along each of the morgue approach, elevator landing crossing, and entrance to the final hallway. No new solid prop blocked those paths. A full Play Mode walkthrough and the authored camera transitions were not tested.
+
+## 2027-01-02 — Furnish the first morgue room
+
+- Added two surgical tables and two stocked book cabinets under Morgue - First Room in Assets/Scenes/Prototyping/MainGame.unity using the existing autopsy table and OFFICE models.
+- Reviewed Unity renders and checked the central aisle at 51 points against the new colliders. The full route was not playtested.
+
+## 2027-01-02 — Refit the first morgue room
+
+- Replaced the wooden bookcases with enamel and glass medical cabinets, a lit steel worktop, stool, jars, case notes, gloves and instrument tray. Added tiled lower walls, linen shelving and a floor drain around the two surgical tables. Saved in Assets/Scenes/Prototyping/MainGame.unity with meshes and materials in Assets/Art/MorgueProps.
+- Reviewed Unity editor previews, verified mesh and material references and checked 51 points down the central aisle against room colliders. No new console errors during this edit. Full gameplay and flashlight behavior remain untested.
+
+## 2027-01-02 — Age the second morgue room
+
+- Added stained tile, worn enamel, corroded pipes, reagent cupboards, a log sheet, drain and localized lighting in Assets/Scenes/Prototyping/MainGame.unity. Added room-specific materials, textures and meshes in Assets/Art/MorgueProps.
+- Reviewed editor renders from the doorway, cabinet wall and inspection viewpoint. Checked 51 positions on the approach against the morgue furnishing colliders and validated the new meshes and materials. The key search and flashlight in Play Mode were not tested.
+
+## 2027-01-02 — Match the first morgue room’s aged tiles
+
+- Both tiled walls in the first morgue room now use the second room’s stained ceramic material in Assets/Scenes/Prototyping/MainGame.unity. Verified both material assignments in Unity and reviewed the doorway render in Edit Mode.
+
+## 2027-01-02 — Final shutter and endless first-person spiral
+
+- Once the last shutter fully closes, the officer reacts with the timed Japanese subtitle 「ここは……どこ？」. A 4.2-second overhead shot moves down the shaft before first-person walking begins. The lower landing returns the player one turn up at the same horizontal position and heading. Mouse and right-stick look, strafing, sprinting and inventory are available during the descent.
+- Changed Assets/_Scripts/Systems/HallwayShutterButton.cs, SpiralDescent.cs and PlayerInspection.cs plus Assets/_Scripts/Player/TankControls.cs.
+- Unity compiled successfully. A controlled Play Mode test activated the shutter, observed the overhead shot and first-person handoff, and simulated three laps using the character controller. Each wrap returned to the matching deck at Y -26.17. Manual input, subtitle appearance and the full playthrough remain unverified. The editor reported five duplicate serialized fields in DogEnemyAI and ScissorsEnemyAI.
+
+## 2027-01-02 — Delay the spiral reveal and slow first-person sprint
+
+- SpiralDescent.cs holds the authored final hallway camera after closure until the player clears the frame. The Japanese reaction now plays during the overhead shot. TankControls.cs uses 1.35 times walking speed for spiral sprinting, down from the player’s 2 times multiplier.
+- Unity compiled successfully. In Play Mode the officer stayed in the gate shot until moved out. The overhead shot appeared at 0.10 seconds, dialogue ran from 0.55 to 3.16 seconds, and first person started at 4.20 seconds. Sprint tuning was checked in code only.

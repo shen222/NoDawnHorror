@@ -1,0 +1,15 @@
+LOW SIGNAL STUDIO ASSET LICENSE
+PSX Starter Pack — Free Retro Prop Sampler
+
+Copyright 2026 Low Signal Studio.
+
+You may use, copy and modify the supplied assets to create personal
+and commercial games, applications, films and other original projects.
+You may distribute and sell those projects with the assets incorporated
+into them. Attribution is optional.
+
+You may not redistribute, sell, sublicense or share the asset files
+or their derivatives as standalone assets or as part of another
+asset pack, template or library intended for asset extraction or reuse.
+
+The assets are provided as is, without warranties.

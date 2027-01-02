@@ -72,6 +72,7 @@ public sealed class HallwayShutterButton : MonoBehaviour
         if (progress < 1f) return;
         closing = false;
         closed = true;
+        if (operatorController != null) operatorController.GetComponent<TankControls>().BeginDescent();
         if (motor != null) motor.Stop();
     }
 

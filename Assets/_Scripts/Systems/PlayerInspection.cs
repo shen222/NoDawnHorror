@@ -74,7 +74,7 @@ public sealed class PlayerInspection : MonoBehaviour
     }
     public bool TryOpen()
     {
-        if(hands==null || IsOpen || !player.isActiveAndEnabled || health.IsDead || gun!=null && gun.IsReloading ||
+        if(hands==null || IsOpen || player.WatchingSpiral || !player.isActiveAndEnabled || health.IsDead || gun!=null && gun.IsReloading ||
            player.IsQuickTurning || player.IsShoving || Time.timeScale==0 || StoryCameraDirector.IsPlaying || DialogueSystem.BlocksPlayer) return false;
         view=Camera.main; if(view==null) return false;
         shoulder=GetComponent<ShoulderAim>();

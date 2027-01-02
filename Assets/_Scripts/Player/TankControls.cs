@@ -5,6 +5,13 @@ using Unity.VisualScripting;
 public class TankControls : MonoBehaviour
 {
     private CharacterController controller;
+    private SpiralDescent descent;
+    internal bool WatchingSpiral => descent != null && descent.enabled && descent.InControl && !descent.Walking;
+
+    internal void BeginDescent()
+    {
+        if (descent == null) descent = gameObject.AddComponent<SpiralDescent>();
+    }
     private MovementState movementState;
     private AnimationDriver animationDriver;
     private HealthManager health;
@@ -100,6 +107,20 @@ public class TankControls : MonoBehaviour
         if (health != null && health.IsHitStunned)
         {
             if (controller.enabled) controller.Move(Vector3.down * .1f);
+            return;
+        }
+        if (descent != null && descent.enabled && descent.InControl)
+        {
+            if (!descent.Walking) return;
+            Vector2 move = GamepadControls.Move;
+            if (move.sqrMagnitude <= .01f)
+                move = new Vector2(Input.GetAxisRaw("Horizontal"), Input.GetAxisRaw("Vertical"));
+            move = Vector2.ClampMagnitude(move, 1f);
+            VerticalInput = move.y;
+            HorizontalInput = move.x;
+            IsSprinting = move.y > .1f && (Input.GetKey(KeyCode.LeftShift) || GamepadControls.SprintHeld);
+            float multiplier = IsSprinting ? 1.35f : move.y < 0 ? backwardMultiplier : 1f;
+            descent.Move(move, speed * multiplier);
             return;
         }
         if (IsShoving) { VerticalInput = HorizontalInput = AimVerticalInput = 0f; IsSprinting = false; return; }
