@@ -663,3 +663,8 @@ Added `Portfolio/NO_DAWN_CareerMap_JP.md`, a short Japanese description of the s
 
 - SpiralDescent.cs holds the authored final hallway camera after closure until the player clears the frame. The Japanese reaction now plays during the overhead shot. TankControls.cs uses 1.35 times walking speed for spiral sprinting, down from the player’s 2 times multiplier.
 - Unity compiled successfully. In Play Mode the officer stayed in the gate shot until moved out. The overhead shot appeared at 0.10 seconds, dialogue ran from 0.55 to 3.16 seconds, and first person started at 4.20 seconds. Sprint tuning was checked in code only.
+
+## 2027-01-02 — Highlight the chase shutter and fix close-range use
+
+- MainGame.unity and Assets/Materials/FinalShutterButton.mat give the exit button a warm spotlight and glowing red cap. HallwayShutterButton.cs accepts presses within 2.15 metres on the exit side, including right against the panel. The obstruction check still waits for the player to clear the shutter.
+- Reviewed a gate-camera render and verified the prompt at the panel and near the centre of the doorway, plus rejection outside range and on the approach side. Compiled successfully. With the Play Mode clock stalled, manually stepped the shutter update through closure and confirmed the prompt cleared. A real-time chase was not tested.

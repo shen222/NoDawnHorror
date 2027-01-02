@@ -11,7 +11,7 @@ public sealed class HallwayShutterButton : MonoBehaviour
     [SerializeField, Min(.2f)] private float closeDistance = 2.02f;
     [SerializeField, Min(.5f)] private float closingSeconds = 5.8f;
 
-    private Vector3 raisedPosition, safeDirection;
+    private Vector3 raisedPosition;
     private Bounds sweep;
     private float elapsed;
     private bool closing, closed;
@@ -27,7 +27,6 @@ public sealed class HallwayShutterButton : MonoBehaviour
         raisedPosition = shutter.transform.position;
         sweep = shutter.bounds;
         // The last hallway approaches the shutter from positive world Z.
-        safeDirection = Vector3.back;
         sweep.Encapsulate(sweep.min - Vector3.up * closeDistance);
         sweep.Expand(new Vector3(0, 0, .16f));
         motor = MechanismAudio.Create(transform, "Closing shutter motor", shutter.bounds.center, 15f);
@@ -39,10 +38,15 @@ public sealed class HallwayShutterButton : MonoBehaviour
         if (shutter == null || pressCap == null || closing || closed || player == null ||
             player.gameObject.scene != gameObject.scene)
             return false;
-        if (Vector3.Dot(player.transform.position - raisedPosition, safeDirection) < .65f) return false;
-        Vector3 offset = pressCap.position - (player.transform.position + Vector3.up * 1.15f);
+        // Accept a running press as soon as the player reaches the exit side.
+        // The moving shutter still checks the full capsule before descending.
+        Vector3 position = player.transform.position;
+        if (position.z > sweep.min.z) return false;
+        Vector3 offset = pressCap.position - (position + Vector3.up * 1.15f);
+        if (Mathf.Abs(offset.y) > 1.1f) return false;
+        offset.y = 0f;
         distance = offset.magnitude;
-        return InteractionReach.Contains(offset, InteractionReach.MaximumRange);
+        return distance <= 2.15f;
     }
 
     internal bool TryClose(TankControls player)
